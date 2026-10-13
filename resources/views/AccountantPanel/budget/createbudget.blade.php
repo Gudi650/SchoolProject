@@ -252,7 +252,7 @@
                   <i data-lucide="trending-up" class="w-4 h-4 text-indigo-600"></i>
                 </div>
               </div>
-              <p class="text-2xl font-bold text-slate-900">$<span id="totalAllocated">0.00</span></p>
+              <p class="text-2xl font-bold text-slate-900">Tsh <span id="totalAllocated">0.00</span></p>
             </div>
 
             <!-- Remaining -->
@@ -263,7 +263,7 @@
                   <i data-lucide="wallet" class="w-4 h-4 text-green-600"></i>
                 </div>
               </div>
-              <p class="text-2xl font-bold text-green-600">$<span id="totalRemaining">0.00</span></p>
+              <p class="text-2xl font-bold text-green-600">Tsh <span id="totalRemaining">0.00</span></p>
             </div>
 
             <!-- Allocation % -->
@@ -356,7 +356,7 @@
                     </div>
                   </div>
                   <div class="flex flex-col sm:items-end gap-1 sm:ml-4">
-                    <span class="text-lg sm:text-xl font-bold text-indigo-600">${{ number_format($budget->total_amount, 2) }}</span>
+                    <span class="text-lg sm:text-xl font-bold text-indigo-600">{{ money_format_app($budget->total_amount) }}</span>
                     <span class="text-xs text-slate-500">{{ $budget->categories->count() }} categories</span>
                   </div>
                 </div>

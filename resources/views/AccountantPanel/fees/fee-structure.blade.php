@@ -79,7 +79,7 @@
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm text-slate-600 mb-1">Total Classes</p>
-            <p class="text-2xl font-bold text-slate-900">3</p>
+            <p class="text-2xl font-bold text-slate-900">{{ number_format($stats['classes'] ?? 0) }}</p>
           </div>
           <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center">
             <i data-lucide="book-open" class="w-6 h-6 text-indigo-600"></i>
@@ -90,7 +90,7 @@
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm text-slate-600 mb-1">Fee Components</p>
-            <p class="text-2xl font-bold text-slate-900">6</p>
+            <p class="text-2xl font-bold text-slate-900">{{ number_format($stats['components'] ?? 0) }}</p>
           </div>
           <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center">
             <i data-lucide="layers" class="w-6 h-6 text-indigo-600"></i>
@@ -101,7 +101,7 @@
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm text-slate-600 mb-1">Highest Fee</p>
-            <p class="text-2xl font-bold text-slate-900">Tsh 43,500</p>
+            <p class="text-2xl font-bold text-slate-900">{{ money_format_app($stats['highest'] ?? 0) }}</p>
           </div>
           <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
             <i data-lucide="trending-up" class="w-6 h-6 text-green-600"></i>

@@ -91,7 +91,7 @@
                     </div>
                     <div>
                         <p class="text-sm text-slate-600">Monthly Payroll</p>
-                        <p class="text-2xl font-bold text-slate-900">${{ number_format($totalPayroll ?? 0, 2) }}</p>
+                        <p class="text-2xl font-bold text-slate-900">{{ money_format_app($totalPayroll ?? 0) }}</p>
                     </div>
                 </div>
             </div>
@@ -180,7 +180,7 @@
 
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600">Tsh {{ number_format($employee->deductions ?? 0, 2) }}</td>
 
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-900">${{ number_format($employee->net_salary, 2) }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-900">{{ money_format_app($employee->net_salary) }}</td>
 
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
                                 @if($employee->payment_method === 'bank')

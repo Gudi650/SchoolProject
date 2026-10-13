@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ClassAvailable;
 use App\Models\FeeStructure as ModelsFeeStructure;
 use App\Models\Teacher;
 use App\Services\AccountantContextService;
@@ -47,17 +48,38 @@ class feestructure extends Controller
 
 
 
-        //create variable to add the total of the fees
-        $totalFees = 0;
+        $totalOf = function ($s) {
+            $t = (float) $s->tuition_fee + (float) $s->transport_fee + (float) $s->hostel_fee
+                + (float) $s->library_fee + (float) $s->exam_fee;
+            foreach ($s->dynamic_attributes['all_components'] ?? [] as $c) {
+                $t += (float) ($c['amount'] ?? 0);
+            }
 
+            return $t;
+        };
+        $all = $feeStructures->concat($customFeeStructures);
+        $sample = $feeStructures->first() ?? $customFeeStructures->first();
+        $components = 0;
+        if ($sample) {
+            foreach (['tuition_fee', 'transport_fee', 'hostel_fee', 'library_fee', 'exam_fee'] as $f) {
+                if ((float) $sample->$f > 0) {
+                    $components++;
+                }
+            }
+            $components += count($sample->dynamic_attributes['all_components'] ?? []);
+        }
+        $stats = [
+            'classes' => ClassAvailable::where('school_id', $schoolId)->count(),
+            'components' => $components,
+            'highest' => (float) ($all->max($totalOf) ?: 0),
+        ];
 
-        //return and pass values to the view
         return view('AccountantPanel.fees.fee-structure' , [
-            //'classes' => $classes,
             'feeStructures' => $feeStructures,
             'customFeeStructures' => $customFeeStructures,
-            'totalFees' => $totalFees,
+            'totalFees' => 0,
             'schoolId' => $schoolId,
+            'stats' => $stats,
         ]);
     }
     

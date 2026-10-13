@@ -1,5 +1,4 @@
 @php
-
   $stats = $stats ?? [];
   $payrollTrend = $payrollTrend ?? [];
   $recentActivity = $recentActivity ?? collect();
@@ -38,7 +37,7 @@
             <a href="{{ $alert['url'] }}" class="text-xs px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100">{{ $alert['text'] }}</a>
           @endforeach
         </div>
-        
+
       @endif
 
         <div class="mb-6">
