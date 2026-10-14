@@ -60,12 +60,19 @@
     </table>
   @elseif($type === 'trial')
     <table>
-      <tr><th>Source</th><th class="r">Debit</th><th class="r">Credit</th></tr>
-      <tr><td>Fee collections</td><td class="r">—</td><td class="r">{{ $fmt($fees) }}</td></tr>
-      <tr><td>Invoiced other</td><td class="r">—</td><td class="r">{{ $fmt($invoiceOther) }}</td></tr>
-      <tr><td>Payroll</td><td class="r">{{ $fmt($payroll) }}</td><td class="r">—</td></tr>
-      <tr><td>Recorded expenses</td><td class="r">{{ $fmt($expensesAll) }}</td><td class="r">—</td></tr>
-      <tr><td>Staff loans disbursed</td><td class="r">{{ $fmt($loansOut) }}</td><td class="r">—</td></tr>
+      <tr><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr>
+      @foreach($accounts as $a)
+        @php $b = (float) $a['balance']; @endphp
+        <tr>
+          <td>{{ $a['name'] }} ({{ ucfirst($a['kind']) }})</td>
+          <td class="r">{{ $b > 0 ? $fmt($b) : '—' }}</td>
+          <td class="r">{{ $b < 0 ? $fmt(abs($b)) : '—' }}</td>
+        </tr>
+      @endforeach
+      <tr><td>Open invoices</td><td class="r">{{ $fmt($invoicesOpen) }}</td><td class="r">—</td></tr>
+      <tr><td>Unpaid expenses</td><td class="r">—</td><td class="r">{{ $fmt($expensesUnpaid) }}</td></tr>
+      <tr><td>Staff loans outstanding</td><td class="r">—</td><td class="r">{{ $fmt($loansOutstanding) }}</td></tr>
+      <tr><td>Net position</td><td class="r">{{ $tbEquityDr > 0 ? $fmt($tbEquityDr) : '—' }}</td><td class="r">{{ $tbEquityCr > 0 ? $fmt($tbEquityCr) : '—' }}</td></tr>
       <tr class="b"><td>Total</td><td class="r">{{ $fmt($debitTotal) }}</td><td class="r">{{ $fmt($creditTotal) }}</td></tr>
     </table>
   @else

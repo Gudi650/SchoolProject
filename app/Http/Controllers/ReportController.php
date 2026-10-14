@@ -97,8 +97,12 @@ class ReportController extends Controller
         $data['assets'] = $data['cashOnHand'] + $data['invoicesOpen'];
         $data['liabilities'] = $data['expensesUnpaid'] + $data['loansOutstanding'];
         $data['equity'] = $data['assets'] - $data['liabilities'];
-        $data['debitTotal'] = $data['payroll'] + $data['expensesAll'] + $data['loansOut'];
-        $data['creditTotal'] = $data['fees'] + $data['invoiceOther'];
+        $data['tbEquityDr'] = $data['equity'] < 0 ? abs($data['equity']) : 0;
+        $data['tbEquityCr'] = $data['equity'] >= 0 ? $data['equity'] : 0;
+        $data['debitTotal'] = (float) $data['accounts']->sum(fn ($a) => max(0, (float) $a['balance']))
+            + $data['invoicesOpen'] + $data['tbEquityDr'];
+        $data['creditTotal'] = (float) $data['accounts']->sum(fn ($a) => (float) $a['balance'] < 0 ? abs((float) $a['balance']) : 0)
+            + $data['expensesUnpaid'] + $data['loansOutstanding'] + $data['tbEquityCr'];
 
         return $data;
     }

@@ -17,10 +17,10 @@
 <x-Account-sidebar>
   <x-slot name="title">Settings</x-slot>
   <main class="p-4 sm:p-6 bg-slate-50 min-h-screen space-y-6">
-    <div>
+            <div>
       <h1 class="text-xl font-bold text-slate-900">Settings</h1>
       <p class="text-sm text-slate-600">School payroll, loans, insurance, and your account</p>
-    </div>
+            </div>
     @if(session('success'))<div class="p-3 rounded-lg bg-green-50 text-green-800 text-sm">{{ session('success') }}</div>@endif
     @if(session('error'))<div class="p-3 rounded-lg bg-red-50 text-red-800 text-sm">{{ session('error') }}</div>@endif
     @if($errors->any())<div class="p-3 rounded-lg bg-amber-50 text-amber-800 text-sm">{{ $errors->first() }}</div>@endif
@@ -63,7 +63,7 @@
             </div>
             <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Save contributions</button>
           </form>
-        </div>
+          </div>
 
         <div id="loan-settings" class="bg-white border rounded-xl p-6">
           <h2 class="font-semibold mb-4">Loan settings</h2>
@@ -100,7 +100,7 @@
                     <select name="loan_types[{{ $i }}][status]" class="border rounded px-2 py-1 text-sm">
                       <option value="active" @selected($t->status === 'active')>Active</option>
                       <option value="inactive" @selected($t->status === 'inactive')>Inactive</option>
-                    </select>
+                        </select>
                     <button type="button" class="delete-loan-type text-xs text-red-700">Remove</button>
                   </div>
                 </div>
@@ -109,7 +109,7 @@
             <button type="button" id="addLoanTypeBtn" class="px-3 py-1.5 border rounded-lg text-sm">Add loan type</button>
             <div><button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Save loan settings</button></div>
           </form>
-        </div>
+                </div>
 
         <div id="health-insurance" class="bg-white border rounded-xl p-6">
           <h2 class="font-semibold mb-4">Health insurance</h2>
@@ -120,11 +120,11 @@
               <option value="">Choose provider</option>
               @foreach(['nhif'=>'NHIF','jubilee'=>'Jubilee','aar'=>'AAR','strategis'=>'Strategis','resolution-health'=>'Resolution Health','metropolitan'=>'Metropolitan','other'=>'Other'] as $val=>$lab)
                 <option value="{{ $val }}" @selected($healthIsOther ? $val==='other' : $healthProvider===$val)>{{ $lab }}</option>
-              @endforeach
-            </select>
+                    @endforeach
+                  </select>
             <div id="otherInsuranceField" class="{{ $healthIsOther ? '' : 'hidden' }}">
               <input name="other_insurance_provider" value="{{ old('other_insurance_provider', $healthIsOther ? $healthProvider : '') }}" placeholder="Provider name" class="w-full border rounded-lg px-3 py-2">
-            </div>
+                  </div>
             <div class="flex gap-4 text-sm">
               <label><input type="radio" name="contribution_type" value="percentage" class="health-contribution-type" @checked($healthType === 'percentage')> Percentage</label>
               <label><input type="radio" name="contribution_type" value="fixed" class="health-contribution-type" @checked($healthType === 'fixed')> Fixed (Tsh)</label>
@@ -159,7 +159,7 @@
             </div>
             <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Save insurance</button>
           </form>
-        </div>
+                </div>
 
         <div id="password" class="bg-white border rounded-xl p-6">
           <h2 class="font-semibold mb-4">Change password</h2>
@@ -170,10 +170,10 @@
             <input type="password" name="password_confirmation" required placeholder="Confirm new password" class="w-full border rounded-lg px-3 py-2">
             <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Update password</button>
           </form>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
-  </main>
+      </main>
 </x-Account-sidebar>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -191,7 +191,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const list = document.getElementById('loanTypesList');
   document.getElementById('addLoanTypeBtn')?.addEventListener('click', function () {
     const i = list.children.length;
-    const card = document.createElement('div');
+      const card = document.createElement('div');
     card.className = 'loan-type-card border rounded-lg p-3 space-y-2';
     card.innerHTML = `<input type="hidden" name="loan_types[${i}][id]" value="">
       <input name="loan_types[${i}][name]" required class="w-full border rounded px-2 py-1 text-sm" placeholder="Name">
@@ -219,9 +219,9 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   document.getElementById('hasRangesNo')?.addEventListener('change', function () {
     if (this.checked) { ranges.classList.add('hidden'); defaults.classList.remove('hidden'); hidden.value = 'no'; }
-  });
-});
-function addRateRange() {
+      });
+    });
+  function addRateRange() {
   const row = document.createElement('div');
   row.className = 'rangeRow grid sm:grid-cols-4 gap-2';
   row.innerHTML = `<input type="number" name="range_lower_bound[]" step="0.01" class="border rounded px-2 py-1" placeholder="Lower">
@@ -229,5 +229,5 @@ function addRateRange() {
     <input type="number" name="range_employer_contribution[]" step="0.01" class="border rounded px-2 py-1" placeholder="Employer">
     <input type="number" name="range_employee_contribution[]" step="0.01" class="border rounded px-2 py-1" placeholder="Employee">`;
   document.getElementById('rangesContainer').appendChild(row);
-}
+  }
 </script>
