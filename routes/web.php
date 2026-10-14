@@ -615,6 +615,8 @@ Route::post('/accounting-settings/health-insurance',
 Route::post('/accounting-settings/loan-settings',
 [AccountantSettings::class, 'saveLoanSettings'])
 ->name('accounting.loanSettings.save');
+Route::post('/accounting-settings/profile', [AccountantSettings::class, 'updateProfile'])->name('accounting.settings.profile');
+Route::post('/accounting-settings/password', [AccountantSettings::class, 'updatePassword'])->name('accounting.settings.password');
 
 }); // end accountant auth routes
 
