@@ -570,6 +570,7 @@ Route::get('/reports/balance-sheet', [ReportController::class, 'balanceSheet'])-
 Route::get('/reports/trial-balance', [ReportController::class, 'trialBalance'])->name('accounting.reports.trialBalance');
 Route::get('/reports/cash-flow', [ReportController::class, 'cashFlow'])->name('accounting.reports.cashFlow');
 Route::get('/reports/profit-loss', [ReportController::class, 'profitLoss'])->name('accounting.reports.profitLoss');
+Route::get('/reports/pdf', [ReportController::class, 'pdf'])->name('accounting.reports.pdf');
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////////

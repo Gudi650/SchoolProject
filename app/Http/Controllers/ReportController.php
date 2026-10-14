@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Models\LoanApplication;
 use App\Models\PayrollRun;
 use App\Services\AccountantContextService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -49,6 +50,22 @@ class ReportController extends Controller
     public function balanceSheet(Request $request)
     {
         return view('AccountantPanel.reports.balanceSheet', $this->extra($this->metrics($request)));
+    }
+
+    public function pdf(Request $request)
+    {
+        $type = $request->query('type', 'hub');
+        abort_unless(in_array($type, ['hub', 'pl', 'cash', 'trial', 'balance'], true), 404);
+        $data = $this->extra($this->metrics($request));
+        $data['type'] = $type;
+        $data['overdue'] = (float) Invoice::where('school_id', $data['schoolId'])
+            ->whereIn('status', ['sent', 'partial'])
+            ->whereDate('due_date', '<', today())
+            ->sum(DB::raw('total - paid_amount'));
+        $names = ['hub' => 'reports', 'pl' => 'profit-loss', 'cash' => 'cash-flow', 'trial' => 'trial-balance', 'balance' => 'position'];
+
+        return Pdf::loadView('AccountantPanel.reports.pdf', $data)
+            ->download($names[$type].'-'.$data['from']->format('Y-m-d').'-'.$data['to']->format('Y-m-d').'.pdf');
     }
 
     private function extra(array $data): array

@@ -15,6 +15,7 @@
         <input type="date" name="from" value="{{ $from->format('Y-m-d') }}" class="border rounded-lg px-3 py-2 text-sm">
         <input type="date" name="to" value="{{ $to->format('Y-m-d') }}" class="border rounded-lg px-3 py-2 text-sm">
         <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Apply</button>
+        <a href="{{ route('accounting.reports.pdf', array_merge($q, ['type' => 'hub'])) }}" class="px-4 py-2 border rounded-lg text-sm">PDF</a>
       </form>
     </div>
 

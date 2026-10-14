@@ -15,6 +15,7 @@
         <input type="date" name="to" value="{{ $to->format('Y-m-d') }}" class="border rounded-lg px-3 py-2 text-sm">
         <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Apply</button>
         <a href="{{ route('accounting.reportsManagement', ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')]) }}" class="px-4 py-2 border rounded-lg text-sm">Hub</a>
+        <a href="{{ route('accounting.reports.pdf', ['type' => 'pl', 'from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')]) }}" class="px-4 py-2 border rounded-lg text-sm">PDF</a>
       </form>
     </div>
 
