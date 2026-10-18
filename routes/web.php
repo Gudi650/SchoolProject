@@ -8,6 +8,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\FinanceCategoryController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\VendorController;
+use App\Http\Controllers\SchoolAssetController;
 use App\Http\Controllers\AccountantSettings;
 use App\Http\Controllers\Announcements\AnnouncementController;
 use App\Http\Controllers\Announcements\StudentController;
@@ -516,6 +517,10 @@ Route::get('/vendors-management', [VendorController::class, 'index'])->name('acc
 Route::post('/vendors-management', [VendorController::class, 'store'])->name('accounting.vendorsManagement.store');
 Route::put('/vendors-management/{vendor}', [VendorController::class, 'update'])->name('accounting.vendorsManagement.update');
 Route::delete('/vendors-management/{vendor}', [VendorController::class, 'destroy'])->name('accounting.vendorsManagement.destroy');
+Route::get('/assets', [SchoolAssetController::class, 'index'])->name('accounting.assets');
+Route::post('/assets', [SchoolAssetController::class, 'store'])->name('accounting.assets.store');
+Route::put('/assets/{id}', [SchoolAssetController::class, 'update'])->name('accounting.assets.update');
+Route::delete('/assets/{id}', [SchoolAssetController::class, 'destroy'])->name('accounting.assets.destroy');
 Route::get('/create-vendor', [VendorController::class, 'create'])->name('accounting.createVendor');
 Route::get('/finance-categories', [FinanceCategoryController::class, 'index'])->name('accounting.financeCategories');
 Route::post('/finance-categories', [FinanceCategoryController::class, 'store'])->name('accounting.financeCategories.store');

@@ -5,7 +5,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div>
         <h1 class="text-xl font-bold text-slate-900">Position</h1>
-        <p class="text-sm text-slate-600">As of {{ $to->format('M j, Y') }} · cash, receivables, and unpaid items</p>
+        <p class="text-sm text-slate-600">As of {{ $to->format('M j, Y') }} · cash, receivables, fixed assets, unpaid items</p>
       </div>
       <form method="GET" class="flex flex-wrap gap-2 items-end">
         <input type="date" name="from" value="{{ $from->format('Y-m-d') }}" class="border rounded-lg px-3 py-2 text-sm">
@@ -32,6 +32,7 @@
             @endforelse
             <tr class="bg-slate-50"><td class="px-4 py-2 font-semibold">Cash on hand</td><td class="px-4 py-2 text-right font-semibold">{{ $fmt($cashOnHand) }}</td></tr>
             <tr><td class="px-4 py-2 text-slate-600">Open invoices (receivable)</td><td class="px-4 py-2 text-right">{{ $fmt($invoicesOpen) }}</td></tr>
+            <tr><td class="px-4 py-2 text-slate-600">Fixed assets</td><td class="px-4 py-2 text-right">{{ $fmt($fixedAssets) }}</td></tr>
             <tr class="font-bold"><td class="px-4 py-2">Total assets</td><td class="px-4 py-2 text-right">{{ $fmt($assets) }}</td></tr>
           </tbody>
         </table>
@@ -46,7 +47,7 @@
             <tr class="font-bold"><td class="px-4 py-2">Net position</td><td class="px-4 py-2 text-right {{ $equity >= 0 ? 'text-green-700' : 'text-red-700' }}">{{ $fmt($equity) }}</td></tr>
           </tbody>
         </table>
-        <p class="px-4 py-3 text-xs text-slate-500">Operational snapshot. Buildings, inventory, and other assets are not on the books.</p>
+        <p class="px-4 py-3 text-xs text-slate-500">Fixed assets are in-use items from the Assets register (cost, no depreciation).</p>
       </div>
     </div>
   </main>

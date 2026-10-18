@@ -70,6 +70,7 @@
         </tr>
       @endforeach
       <tr><td>Open invoices</td><td class="r">{{ $fmt($invoicesOpen) }}</td><td class="r">—</td></tr>
+      <tr><td>Fixed assets</td><td class="r">{{ $fmt($fixedAssets) }}</td><td class="r">—</td></tr>
       <tr><td>Unpaid expenses</td><td class="r">—</td><td class="r">{{ $fmt($expensesUnpaid) }}</td></tr>
       <tr><td>Staff loans outstanding</td><td class="r">—</td><td class="r">{{ $fmt($loansOutstanding) }}</td></tr>
       <tr><td>Net position</td><td class="r">{{ $tbEquityDr > 0 ? $fmt($tbEquityDr) : '—' }}</td><td class="r">{{ $tbEquityCr > 0 ? $fmt($tbEquityCr) : '—' }}</td></tr>
@@ -82,6 +83,7 @@
         <tr><td>{{ $a['name'] }} ({{ ucfirst($a['kind']) }})</td><td class="r">{{ $fmt($a['balance']) }}</td></tr>
       @endforeach
       <tr><td>Open invoices</td><td class="r">{{ $fmt($invoicesOpen) }}</td></tr>
+      <tr><td>Fixed assets</td><td class="r">{{ $fmt($fixedAssets) }}</td></tr>
       <tr><td class="b">Total assets</td><td class="r b">{{ $fmt($assets) }}</td></tr>
       <tr><td class="b" colspan="2">Liabilities</td></tr>
       <tr><td>Unpaid expenses</td><td class="r">{{ $fmt($expensesUnpaid) }}</td></tr>

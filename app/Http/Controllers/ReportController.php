@@ -8,6 +8,7 @@ use App\Models\FeePayment;
 use App\Models\Invoice;
 use App\Models\LoanApplication;
 use App\Models\PayrollRun;
+use App\Models\SchoolAsset;
 use App\Services\AccountantContextService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -92,15 +93,16 @@ class ReportController extends Controller
             'balance' => $a->balance(),
         ]);
         $data['cashOnHand'] = (float) $data['accounts']->sum('balance');
+        $data['fixedAssets'] = (float) SchoolAsset::where('school_id', $schoolId)->where('status', 'in_use')->sum('cost');
         $data['cashNet'] = $data['cash'] - $data['loansOut'];
         $data['receivables'] = $data['invoicesOpen'];
-        $data['assets'] = $data['cashOnHand'] + $data['invoicesOpen'];
+        $data['assets'] = $data['cashOnHand'] + $data['invoicesOpen'] + $data['fixedAssets'];
         $data['liabilities'] = $data['expensesUnpaid'] + $data['loansOutstanding'];
         $data['equity'] = $data['assets'] - $data['liabilities'];
         $data['tbEquityDr'] = $data['equity'] < 0 ? abs($data['equity']) : 0;
         $data['tbEquityCr'] = $data['equity'] >= 0 ? $data['equity'] : 0;
         $data['debitTotal'] = (float) $data['accounts']->sum(fn ($a) => max(0, (float) $a['balance']))
-            + $data['invoicesOpen'] + $data['tbEquityDr'];
+            + $data['invoicesOpen'] + $data['fixedAssets'] + $data['tbEquityDr'];
         $data['creditTotal'] = (float) $data['accounts']->sum(fn ($a) => (float) $a['balance'] < 0 ? abs((float) $a['balance']) : 0)
             + $data['expensesUnpaid'] + $data['loansOutstanding'] + $data['tbEquityCr'];
 

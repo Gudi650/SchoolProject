@@ -43,7 +43,7 @@
       </a>
       <a href="{{ route('accounting.reports.balanceSheet', $q) }}" class="bg-white border rounded-xl p-4 hover:border-indigo-300">
         <h2 class="font-semibold">Position</h2>
-        <p class="text-sm text-slate-600 mt-1">Cash on hand vs unpaid items</p>
+        <p class="text-sm text-slate-600 mt-1">Cash, invoices, and fixed assets vs unpaid items</p>
       </a>
     </div>
   </main>
