@@ -31,7 +31,7 @@
             </tr>
           @endforeach
           <tr><td class="px-4 py-2">Open invoices (receivable)</td><td class="px-4 py-2 text-right">{{ $dash($invoicesOpen) }}</td><td class="px-4 py-2 text-right">—</td></tr>
-          <tr><td class="px-4 py-2">Fixed assets</td><td class="px-4 py-2 text-right">{{ $dash($fixedAssets) }}</td><td class="px-4 py-2 text-right">—</td></tr>
+          <tr><td class="px-4 py-2">Fixed assets (net)</td><td class="px-4 py-2 text-right">{{ $dash($fixedAssets) }}</td><td class="px-4 py-2 text-right">—</td></tr>
           <tr><td class="px-4 py-2">Unpaid expenses (payable)</td><td class="px-4 py-2 text-right">—</td><td class="px-4 py-2 text-right">{{ $dash($expensesUnpaid) }}</td></tr>
           <tr><td class="px-4 py-2">Staff loans outstanding</td><td class="px-4 py-2 text-right">—</td><td class="px-4 py-2 text-right">{{ $dash($loansOutstanding) }}</td></tr>
           <tr><td class="px-4 py-2">Net position</td><td class="px-4 py-2 text-right">{{ $dash($tbEquityDr) }}</td><td class="px-4 py-2 text-right">{{ $dash($tbEquityCr) }}</td></tr>

@@ -8,7 +8,7 @@
     <div class="mb-6 rounded-lg border border-indigo-100 bg-indigo-50 px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div>
         <h1 class="text-xl font-bold text-slate-900">School assets</h1>
-        <p class="text-sm text-slate-700">Buildings, vehicles, furniture, and equipment on the books</p>
+        <p class="text-sm text-slate-700">Straight-line book value (cost less depreciation to salvage)</p>
       </div>
       <button type="button" onclick="openAsset()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Add asset</button>
     </div>
@@ -21,7 +21,7 @@
     </div>
     <div class="bg-white border rounded-xl overflow-x-auto">
       <table class="w-full text-sm">
-        <thead class="bg-indigo-50"><tr><th class="px-4 py-3 text-left">Asset</th><th class="px-4 py-3 text-left">Category</th><th class="px-4 py-3 text-left">Acquired</th><th class="px-4 py-3 text-right">Cost</th><th class="px-4 py-3">Status</th><th class="px-4 py-3"></th></tr></thead>
+        <thead class="bg-indigo-50"><tr><th class="px-4 py-3 text-left">Asset</th><th class="px-4 py-3 text-left">Category</th><th class="px-4 py-3 text-left">Acquired</th><th class="px-4 py-3 text-right">Cost</th><th class="px-4 py-3 text-right">Book value</th><th class="px-4 py-3">Status</th><th class="px-4 py-3"></th></tr></thead>
         <tbody class="divide-y">
           @forelse($assets as $a)
             <tr>
@@ -29,6 +29,7 @@
               <td class="px-4 py-3">{{ ucfirst($a->category) }}</td>
               <td class="px-4 py-3">{{ $a->acquired_at?->format('Y-m-d') }}</td>
               <td class="px-4 py-3 text-right">{{ $fmt($a->cost) }}</td>
+              <td class="px-4 py-3 text-right">{{ $fmt($a->bookValue()) }}</td>
               <td class="px-4 py-3">{{ $a->status === 'in_use' ? 'In use' : 'Disposed' }}</td>
               <td class="px-4 py-3 text-right whitespace-nowrap">
                 <button type="button" class="text-indigo-700 text-xs" onclick='openAsset(@json($a))'>Edit</button>
@@ -36,28 +37,58 @@
               </td>
             </tr>
           @empty
-            <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No assets yet.</td></tr>
+            <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No assets yet.</td></tr>
           @endforelse
         </tbody>
       </table>
     </div>
     <div id="assetModal" class="fixed inset-0 bg-black/40 z-50 hidden items-center justify-center p-4">
-      <form method="POST" id="assetForm" class="bg-white rounded-xl p-6 w-full max-w-md space-y-3">
+      <form method="POST" id="assetForm" class="bg-white rounded-xl p-6 w-full max-w-md space-y-3 max-h-[90vh] overflow-y-auto">
         @csrf
         <input type="hidden" name="_method" id="assetMethod" value="POST">
         <h3 class="font-semibold" id="assetTitle">Add asset</h3>
-        <input name="name" id="a_name" required placeholder="Name" class="w-full border rounded-lg px-3 py-2">
-        <select name="category" id="a_category" required class="w-full border rounded-lg px-3 py-2">
-          @foreach($cats as $c)<option value="{{ $c }}">{{ ucfirst($c) }}</option>@endforeach
-        </select>
-        <input type="number" name="cost" id="a_cost" step="0.01" min="0" required placeholder="Cost" class="w-full border rounded-lg px-3 py-2">
-        <input type="date" name="acquired_at" id="a_acquired" required class="w-full border rounded-lg px-3 py-2">
-        <input name="location" id="a_location" placeholder="Location" class="w-full border rounded-lg px-3 py-2">
-        <textarea name="notes" id="a_notes" rows="2" placeholder="Notes" class="w-full border rounded-lg px-3 py-2"></textarea>
-        <select name="status" id="a_status" class="w-full border rounded-lg px-3 py-2">
-          <option value="in_use">In use</option>
-          <option value="disposed">Disposed</option>
-        </select>
+        <div>
+          <label for="a_name" class="block text-xs font-medium text-slate-600 mb-1">Asset name</label>
+          <input name="name" id="a_name" required placeholder="e.g. Projector — Room 12" class="w-full border rounded-lg px-3 py-2">
+        </div>
+        <div>
+          <label for="a_category" class="block text-xs font-medium text-slate-600 mb-1">Category</label>
+          <select name="category" id="a_category" required class="w-full border rounded-lg px-3 py-2">
+            @foreach($cats as $c)<option value="{{ $c }}">{{ ucfirst($c) }}</option>@endforeach
+          </select>
+        </div>
+        <div>
+          <label for="a_cost" class="block text-xs font-medium text-slate-600 mb-1">Purchase cost</label>
+          <input type="number" name="cost" id="a_cost" step="0.01" min="0" required placeholder="What you paid" class="w-full border rounded-lg px-3 py-2">
+        </div>
+        <div>
+          <label for="a_life" class="block text-xs font-medium text-slate-600 mb-1">Years it will last</label>
+          <input type="number" name="useful_life_years" id="a_life" min="1" max="100" required placeholder="e.g. 5" class="w-full border rounded-lg px-3 py-2">
+          <p class="text-[11px] text-slate-500 mt-0.5">Used to spread the cost over time (depreciation).</p>
+        </div>
+        <div>
+          <label for="a_salvage" class="block text-xs font-medium text-slate-600 mb-1">Value left at end (optional)</label>
+          <input type="number" name="salvage" id="a_salvage" step="0.01" min="0" placeholder="0 if it will be worth nothing" class="w-full border rounded-lg px-3 py-2">
+        </div>
+        <div>
+          <label for="a_acquired" class="block text-xs font-medium text-slate-600 mb-1">Date bought</label>
+          <input type="date" name="acquired_at" id="a_acquired" required class="w-full border rounded-lg px-3 py-2">
+        </div>
+        <div>
+          <label for="a_location" class="block text-xs font-medium text-slate-600 mb-1">Where it is (optional)</label>
+          <input name="location" id="a_location" placeholder="e.g. Library, Block B" class="w-full border rounded-lg px-3 py-2">
+        </div>
+        <div>
+          <label for="a_notes" class="block text-xs font-medium text-slate-600 mb-1">Notes (optional)</label>
+          <textarea name="notes" id="a_notes" rows="2" placeholder="Serial number, condition, etc." class="w-full border rounded-lg px-3 py-2"></textarea>
+        </div>
+        <div>
+          <label for="a_status" class="block text-xs font-medium text-slate-600 mb-1">Status</label>
+          <select name="status" id="a_status" class="w-full border rounded-lg px-3 py-2">
+            <option value="in_use">In use — still owned by the school</option>
+            <option value="disposed">Disposed — sold, scrapped, or gone</option>
+          </select>
+        </div>
         <div class="flex justify-end gap-2">
           <button type="button" onclick="document.getElementById('assetModal').classList.add('hidden'); document.getElementById('assetModal').classList.remove('flex')" class="px-3 py-2 border rounded-lg">Cancel</button>
           <button class="px-3 py-2 bg-indigo-600 text-white rounded-lg">Save</button>
@@ -74,6 +105,8 @@
         document.getElementById('a_name').value = row?.name || '';
         document.getElementById('a_category').value = row?.category || 'equipment';
         document.getElementById('a_cost').value = row?.cost || '';
+        document.getElementById('a_life').value = row?.useful_life_years || 5;
+        document.getElementById('a_salvage').value = row?.salvage || 0;
         document.getElementById('a_acquired').value = (row?.acquired_at || '').slice(0, 10);
         document.getElementById('a_location').value = row?.location || '';
         document.getElementById('a_notes').value = row?.notes || '';

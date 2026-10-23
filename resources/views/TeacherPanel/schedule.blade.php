@@ -13,8 +13,8 @@
                 </div>
               </div>
               <a href="{{ route('teacher.dashboard') }}" class="mt-3 md:mt-0 inline-flex items-center gap-2 h-9 px-4 rounded-md bg-indigo-600 text-white hover:bg-indigo-700 text-sm">
-                <i class="bi bi-house-door"></i> Dashboard
-              </a>
+                    <i class="bi bi-house-door"></i> Dashboard
+                </a>
             </div>
 
             <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -50,24 +50,24 @@
             @else
               <div class="hidden md:grid md:grid-cols-5 md:gap-3">
                 @foreach ($days as $day)
-                  <div class="min-h-[160px] bg-gray-50 rounded p-3 flex flex-col">
+              <div class="min-h-[160px] bg-gray-50 rounded p-3 flex flex-col">
                     <div class="text-sm font-medium mb-2">{{ $day }}</div>
-                    <div class="space-y-2">
+                <div class="space-y-2">
                       @forelse ($scheduleByDay[$day] as $entry)
-                        <div class="bg-indigo-100 text-indigo-700 p-2 rounded">
+                  <div class="bg-indigo-100 text-indigo-700 p-2 rounded">
                           <div class="font-medium">{{ $entry->subject->subject_name ?? 'Subject' }}</div>
                           <div class="text-xs text-gray-600">
                             {{ \Carbon\Carbon::parse($entry->start_time)->format('H:i') }} — {{ \Carbon\Carbon::parse($entry->end_time)->format('H:i') }}
-                          </div>
+                  </div>
                           <div class="text-xs text-gray-500 mt-1">{{ $entry->classAvailable->name ?? 'Class' }}</div>
-                        </div>
+                </div>
                       @empty
                         <div class="text-xs text-gray-400">No classes</div>
                       @endforelse
                     </div>
                   </div>
                 @endforeach
-              </div>
+                  </div>
 
               <div class="md:hidden space-y-3">
                 @foreach ($days as $day)
@@ -77,7 +77,7 @@
                       <div class="text-sm text-gray-600 mt-1">
                         {{ \Carbon\Carbon::parse($entry->start_time)->format('H:i') }} — {{ \Carbon\Carbon::parse($entry->end_time)->format('H:i') }}
                         · {{ $entry->classAvailable->name ?? 'Class' }}
-                      </div>
+                  </div>
                     </div>
                   @endforeach
                 @endforeach

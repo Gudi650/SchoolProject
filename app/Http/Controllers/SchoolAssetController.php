@@ -21,7 +21,7 @@ class SchoolAssetController extends Controller
         $stats = [
             'count' => $assets->count(),
             'inUse' => $inUse->count(),
-            'value' => (float) SchoolAsset::where('school_id', $schoolId)->where('status', 'in_use')->sum('cost'),
+            'value' => SchoolAsset::inUseNet($schoolId),
         ];
 
         return view('AccountantPanel.assets.index', compact('assets', 'stats'));
@@ -54,14 +54,19 @@ class SchoolAssetController extends Controller
 
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => 'required|string|max:255',
             'category' => 'required|in:'.implode(',', SchoolAsset::CATEGORIES),
             'cost' => 'required|numeric|min:0',
+            'useful_life_years' => 'required|integer|min:1|max:100',
+            'salvage' => 'nullable|numeric|min:0',
             'acquired_at' => 'required|date',
             'location' => 'nullable|string|max:255',
             'notes' => 'nullable|string|max:1000',
             'status' => 'required|in:in_use,disposed',
         ]);
+        $data['salvage'] = $data['salvage'] ?? 0;
+
+        return $data;
     }
 }

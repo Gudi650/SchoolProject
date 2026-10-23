@@ -93,7 +93,7 @@ class ReportController extends Controller
             'balance' => $a->balance(),
         ]);
         $data['cashOnHand'] = (float) $data['accounts']->sum('balance');
-        $data['fixedAssets'] = (float) SchoolAsset::where('school_id', $schoolId)->where('status', 'in_use')->sum('cost');
+        $data['fixedAssets'] = SchoolAsset::inUseNet($schoolId, $to);
         $data['cashNet'] = $data['cash'] - $data['loansOut'];
         $data['receivables'] = $data['invoicesOpen'];
         $data['assets'] = $data['cashOnHand'] + $data['invoicesOpen'] + $data['fixedAssets'];

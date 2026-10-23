@@ -32,7 +32,7 @@
             @endforelse
             <tr class="bg-slate-50"><td class="px-4 py-2 font-semibold">Cash on hand</td><td class="px-4 py-2 text-right font-semibold">{{ $fmt($cashOnHand) }}</td></tr>
             <tr><td class="px-4 py-2 text-slate-600">Open invoices (receivable)</td><td class="px-4 py-2 text-right">{{ $fmt($invoicesOpen) }}</td></tr>
-            <tr><td class="px-4 py-2 text-slate-600">Fixed assets</td><td class="px-4 py-2 text-right">{{ $fmt($fixedAssets) }}</td></tr>
+            <tr><td class="px-4 py-2 text-slate-600">Fixed assets (net)</td><td class="px-4 py-2 text-right">{{ $fmt($fixedAssets) }}</td></tr>
             <tr class="font-bold"><td class="px-4 py-2">Total assets</td><td class="px-4 py-2 text-right">{{ $fmt($assets) }}</td></tr>
           </tbody>
         </table>
@@ -47,7 +47,7 @@
             <tr class="font-bold"><td class="px-4 py-2">Net position</td><td class="px-4 py-2 text-right {{ $equity >= 0 ? 'text-green-700' : 'text-red-700' }}">{{ $fmt($equity) }}</td></tr>
           </tbody>
         </table>
-        <p class="px-4 py-3 text-xs text-slate-500">Fixed assets are in-use items from the Assets register (cost, no depreciation).</p>
+        <p class="px-4 py-3 text-xs text-slate-500">Fixed assets are in-use book value (straight-line to salvage as of the report date).</p>
       </div>
     </div>
   </main>
