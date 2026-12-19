@@ -18,6 +18,7 @@ use App\Models\Invoice;
 use App\Models\BudgetAudit;
 use App\Models\studentEnrollDetails;
 use App\Services\AccountantContextService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 class AccountantController extends Controller
 {
@@ -192,6 +193,67 @@ class AccountantController extends Controller
         return view('AccountantPanel.fees.analytics', compact(
             'schoolId', 'collectedMonth', 'collectedToday', 'collectedYtd', 'count',
             'students', 'paidStudents', 'byMethod', 'methodMax', 'trend', 'trendMax', 'recent'
+        ));
+    }
+
+    public function search(Request $request)
+    {
+        $schoolId = $this->accountantContext->resolveSchoolId();
+        $q = trim((string) $request->get('q', ''));
+        $students = collect();
+        $invoices = collect();
+        $payments = collect();
+        $transactions = collect();
+
+        if ($schoolId && strlen($q) >= 2) {
+            $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%';
+            $nameMatch = function ($w) use ($like, $q) {
+                $w->where('fname', 'like', $like)
+                    ->orWhere('lname', 'like', $like)
+                    ->orWhere('email', 'like', $like);
+                foreach (preg_split('/\s+/', $q) as $part) {
+                    if (strlen($part) < 2) {
+                        continue;
+                    }
+                    $p = '%'.$part.'%';
+                    $w->orWhere('fname', 'like', $p)->orWhere('lname', 'like', $p);
+                }
+            };
+            $students = Student::where('school_id', $schoolId)
+                ->where($nameMatch)
+                ->orderBy('fname')
+                ->limit(15)
+                ->get();
+            $invoices = Invoice::with('student')->where('school_id', $schoolId)
+                ->where(function ($w) use ($like) {
+                    $w->where('invoice_number', 'like', $like)
+                        ->orWhere('customer_name', 'like', $like)
+                        ->orWhere('reference', 'like', $like);
+                })
+                ->latest()
+                ->limit(15)
+                ->get();
+            $payments = FeePayment::with('student')->where('school_id', $schoolId)
+                ->where(function ($w) use ($like, $nameMatch) {
+                    $w->where('reference', 'like', $like)
+                        ->orWhere('notes', 'like', $like)
+                        ->orWhereHas('student', $nameMatch);
+                })
+                ->latest('paid_at')
+                ->limit(15)
+                ->get();
+            $transactions = BankTransaction::with('account')->where('school_id', $schoolId)
+                ->where(function ($w) use ($like) {
+                    $w->where('description', 'like', $like)
+                        ->orWhere('reference', 'like', $like);
+                })
+                ->latest('occurred_at')
+                ->limit(15)
+                ->get();
+        }
+
+        return view('AccountantPanel.search', compact(
+            'schoolId', 'q', 'students', 'invoices', 'payments', 'transactions'
         ));
     }
 

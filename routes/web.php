@@ -385,6 +385,7 @@ Route::middleware(['auth', 'accountant'])->group(function () {
 
 //route for dashboard
 Route::get('/accounting-dashboard', [AccountantController::class, 'dashboard'])->name('accounting.dashboard');
+Route::get('/accounting-search', [AccountantController::class, 'search'])->name('accounting.search');
 
 //route for fee management
 Route::get('/fee-management', [AccountantController::class, 'feeManagement'])->name('accounting.feeManagement');
