@@ -49,17 +49,17 @@
           
           <li>
             <div class="relative">
-              <button id="feeToggle" aria-expanded="{{ request()->routeIs('accounting.feeManagement', 'accounting.feeAnalytics', 'accounting.feeStructure', 'accounting.feeCollection') ? 'true' : 'false' }}" class="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('accounting.feeManagement', 'accounting.feeAnalytics', 'accounting.feeStructure', 'accounting.feeCollection') ? 'text-indigo-700 bg-indigo-100/50' : 'text-slate-700 hover:bg-indigo-100/50 hover:text-indigo-700' }}">
+              <button id="feeToggle" aria-expanded="{{ request()->routeIs('accounting.feeManagement', 'accounting.feeAnalytics', 'accounting.feeStructure', 'accounting.feeCollection', 'accounting.feeBalances', 'accounting.feeBalances.show') ? 'true' : 'false' }}" class="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('accounting.feeManagement', 'accounting.feeAnalytics', 'accounting.feeStructure', 'accounting.feeCollection', 'accounting.feeBalances', 'accounting.feeBalances.show') ? 'text-indigo-700 bg-indigo-100/50' : 'text-slate-700 hover:bg-indigo-100/50 hover:text-indigo-700' }}">
                 <span class="flex items-center gap-3">
                   <i data-lucide="dollar-sign" class="w-5 h-5"></i>
                   <span class="text-sm font-medium nav-label">Fee Management</span>
                 </span>
-                <span id="feeChevron" class="transition-transform duration-200 {{ request()->routeIs('accounting.feeManagement', 'accounting.feeAnalytics', 'accounting.feeStructure', 'accounting.feeCollection') ? 'rotate-180' : '' }}">
+                <span id="feeChevron" class="transition-transform duration-200 {{ request()->routeIs('accounting.feeManagement', 'accounting.feeAnalytics', 'accounting.feeStructure', 'accounting.feeCollection', 'accounting.feeBalances', 'accounting.feeBalances.show') ? 'rotate-180' : '' }}">
                   <i data-lucide="chevron-down" class="w-4 h-4 text-sm"></i>
                 </span>
               </button>
               
-              <ul id="feeMenu" class="{{ request()->routeIs('accounting.feeManagement', 'accounting.feeAnalytics', 'accounting.feeStructure', 'accounting.feeCollection','accounting.feeSettings') ? 'mt-1 space-y-1 pl-10' : 'hidden mt-1 space-y-1 pl-10' }}">
+              <ul id="feeMenu" class="{{ request()->routeIs('accounting.feeManagement', 'accounting.feeAnalytics', 'accounting.feeStructure', 'accounting.feeCollection','accounting.feeSettings','accounting.feeBalances','accounting.feeBalances.show') ? 'mt-1 space-y-1 pl-10' : 'hidden mt-1 space-y-1 pl-10' }}">
                 <li>
                   <a href="{{ route('accounting.feeAnalytics') }}" 
                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('accounting.feeAnalytics') ? 'text-indigo-700 bg-indigo-100/50' : 'text-slate-700 hover:bg-indigo-100/50 hover:text-indigo-700' }}">
@@ -80,7 +80,15 @@
                     <i data-lucide="credit-card" class="w-4 h-4"></i>
                     Fee Collection
                   </a>
-                  <li>
+                </li>
+                <li>
+                  <a href="{{ route('accounting.feeBalances') }}"
+                  class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('accounting.feeBalances', 'accounting.feeBalances.show') ? 'text-indigo-700 bg-indigo-100/50' : 'text-slate-700 hover:bg-indigo-100/50 hover:text-indigo-700' }}">
+                    <i data-lucide="scale" class="w-4 h-4"></i>
+                    Balances
+                  </a>
+                </li>
+                <li>
                   <a href="{{ route('accounting.feeSettings') }}" 
                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('accounting.feeSettings') ? 'text-indigo-700 bg-indigo-100/50' : 'text-slate-700 hover:bg-indigo-100/50 hover:text-indigo-700' }}">
                     <i data-lucide="credit-card" class="w-4 h-4"></i>

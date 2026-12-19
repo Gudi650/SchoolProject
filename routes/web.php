@@ -393,6 +393,9 @@ Route::get('/fee-analytics', [AccountantController::class, 'feeAnalytics'])->nam
 
 Route::get('/fee-collection', [FeePaymentController::class, 'index'])->name('accounting.feeCollection');
 Route::post('/fee-collection', [FeePaymentController::class, 'store'])->name('accounting.feeCollection.store');
+Route::get('/fee-balances', [FeePaymentController::class, 'balances'])->name('accounting.feeBalances');
+Route::get('/fee-balances/{student}', [FeePaymentController::class, 'show'])->name('accounting.feeBalances.show');
+Route::get('/fee-payments/{id}/receipt', [FeePaymentController::class, 'receipt'])->name('accounting.feeReceipt');
 
 ////////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////////

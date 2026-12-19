@@ -8,7 +8,7 @@
         <h1 class="text-xl font-bold text-slate-900">Record fee payment</h1>
         <p class="text-sm text-slate-600">This month: {{ $fmt($stats['monthTotal'] ?? 0) }} · Today: {{ $fmt($stats['todayTotal'] ?? 0) }}</p>
       </div>
-      <a href="{{ route('accounting.feeManagement') }}" class="text-sm text-indigo-600">Fee structures</a>
+      <a href="{{ route('accounting.feeBalances') }}" class="text-sm text-indigo-600">Balances</a>
     </div>
     @if(session('success'))<div class="mb-4 p-3 rounded-lg bg-green-50 text-green-800 text-sm">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="mb-4 p-3 rounded-lg bg-red-50 text-red-800 text-sm">{{ $errors->first() }}</div>@endif
@@ -18,12 +18,13 @@
         @csrf
         <div>
           <label class="block text-sm font-medium mb-1">Student</label>
-          <select name="student_id" required class="w-full border rounded-lg px-3 py-2">
+          <select name="student_id" id="fee_student" required class="w-full border rounded-lg px-3 py-2">
             <option value="">Select student</option>
             @foreach($students as $s)
               <option value="{{ $s->id }}" @selected(old('student_id') == $s->id)>{{ trim($s->fname.' '.$s->lname) }}</option>
             @endforeach
           </select>
+          <p id="fee_balance_hint" class="text-xs text-slate-500 mt-1"></p>
         </div>
         <div>
           <label class="block text-sm font-medium mb-1">Amount</label>
@@ -77,6 +78,19 @@
           }
           methodEl.addEventListener('change', filterAccounts);
           filterAccounts();
+          const bal = @json($balances ?? []);
+          const stu = document.getElementById('fee_student');
+          const hint = document.getElementById('fee_balance_hint');
+          const amt = document.querySelector('input[name="amount"]');
+          function money(n) { return Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+          function showBal() {
+            const row = bal[stu.value];
+            if (!row) { hint.textContent = ''; return; }
+            hint.textContent = 'Billed ' + money(row.billed) + ' · Paid ' + money(row.paid) + ' · Balance ' + money(row.balance);
+            if (!amt.value && row.balance > 0) amt.value = Number(row.balance).toFixed(2);
+          }
+          stu.addEventListener('change', showBal);
+          showBal();
         </script>
         <div>
           <label class="block text-sm font-medium mb-1">Paid at</label>
@@ -97,7 +111,7 @@
         <h2 class="px-4 py-3 font-semibold border-b bg-indigo-50 text-sm">Recent payments</h2>
         <div class="overflow-x-auto max-h-[32rem]">
           <table class="w-full text-sm text-left">
-            <thead class="border-b"><tr><th class="px-4 py-2">Date</th><th class="px-4 py-2">Student</th><th class="px-4 py-2">Amount</th><th class="px-4 py-2">Method</th></tr></thead>
+            <thead class="border-b"><tr><th class="px-4 py-2">Date</th><th class="px-4 py-2">Student</th><th class="px-4 py-2">Amount</th><th class="px-4 py-2">Method</th><th class="px-4 py-2"></th></tr></thead>
             <tbody class="divide-y">
               @forelse($payments as $p)
                 <tr>
@@ -105,9 +119,10 @@
                   <td class="px-4 py-2">{{ trim(($p->student->fname ?? '').' '.($p->student->lname ?? '')) }}</td>
                   <td class="px-4 py-2 font-medium">{{ $fmt($p->amount) }}</td>
                   <td class="px-4 py-2">{{ ucfirst($p->payment_method) }}</td>
+                  <td class="px-4 py-2"><a class="text-indigo-700 text-xs" href="{{ route('accounting.feeReceipt', $p->id) }}">Receipt</a></td>
                 </tr>
               @empty
-                <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">No payments yet.</td></tr>
+                <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No payments yet.</td></tr>
               @endforelse
             </tbody>
           </table>

@@ -19,7 +19,7 @@
         <h2 class="px-4 py-3 font-semibold border-b bg-slate-50">Students ({{ $students->count() }})</h2>
         <div class="divide-y">
           @forelse($students as $s)
-            <a href="{{ route('accounting.feeCollection') }}" class="block px-4 py-3 hover:bg-indigo-50">
+            <a href="{{ route('accounting.feeBalances.show', $s->id) }}" class="block px-4 py-3 hover:bg-indigo-50">
               <p class="font-medium">{{ trim($s->fname.' '.$s->lname) }}</p>
               <p class="text-xs text-slate-500">{{ $s->email ?: 'No email' }}</p>
             </a>

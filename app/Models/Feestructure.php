@@ -39,4 +39,26 @@ class FeeStructure extends Model
         return $this->belongsToMany(ClassAvailable::class, 'class_fee_pivots', 'fee_structure_id', 'class_id');
     }
 
+    public function lineTotal(): float
+    {
+        $standard = (float) $this->tuition_fee
+            + (float) $this->transport_fee
+            + (float) $this->hostel_fee
+            + (float) $this->library_fee
+            + (float) $this->exam_fee;
+        $custom = collect($this->dynamic_attributes['all_components'] ?? [])
+            ->sum(fn ($component) => (float) ($component['amount'] ?? 0));
+
+        return round($standard + $custom, 2);
+    }
+
+    public function appliesTo(?int $classId): bool
+    {
+        if ($this->for !== 'specific') {
+            return true;
+        }
+
+        return $classId && $this->classes->contains('id', $classId);
+    }
+
 }
