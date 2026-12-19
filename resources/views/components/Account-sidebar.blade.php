@@ -377,12 +377,15 @@
       </nav>
 
       <div class="px-3 py-4 border-t border-slate-200 bg-white">
-          <button id="logout-btn" class="w-full relative pl-10 pr-3 py-2.5 rounded-lg text-sm font-medium text-red-700 border border-red-100 hover:bg-red-100 hover:text-red-800 transition-colors">
-            <span class="logout-icon absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-red-600">
-              <i data-lucide="log-out" class="w-5 h-5"></i>
-            </span>
-            <span class="logout-label block w-full text-center">Logout</span>
-        </button>
+          <form action="{{ route('logout') }}" method="POST">
+            @csrf
+            <button type="submit" id="logout-btn" class="w-full relative pl-10 pr-3 py-2.5 rounded-lg text-sm font-medium text-red-700 border border-red-100 hover:bg-red-100 hover:text-red-800 transition-colors">
+              <span class="logout-icon absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-red-600">
+                <i data-lucide="log-out" class="w-5 h-5"></i>
+              </span>
+              <span class="logout-label block w-full text-center">Logout</span>
+            </button>
+          </form>
       </div>
     
     </aside>
