@@ -154,6 +154,47 @@ class AccountantController extends Controller
         return view('AccountantPanel.feeManagement', compact('schoolId', 'rows', 'stats'));
     }
 
+    public function feeAnalytics()
+    {
+        $schoolId = $this->accountantContext->resolveSchoolId();
+        $monthStart = now()->startOfMonth();
+        $yearStart = now()->startOfYear();
+        $pay = fn () => FeePayment::where('school_id', $schoolId);
+
+        $collectedMonth = $schoolId ? (float) $pay()->where('paid_at', '>=', $monthStart)->sum('amount') : 0;
+        $collectedToday = $schoolId ? (float) $pay()->whereDate('paid_at', today())->sum('amount') : 0;
+        $collectedYtd = $schoolId ? (float) $pay()->where('paid_at', '>=', $yearStart)->sum('amount') : 0;
+        $count = $schoolId ? (int) $pay()->count() : 0;
+        $students = $schoolId ? Student::where('school_id', $schoolId)->count() : 0;
+        $paidStudents = $schoolId ? (int) $pay()->distinct('student_id')->count('student_id') : 0;
+
+        $byMethod = $schoolId
+            ? $pay()->selectRaw('payment_method, COUNT(*) as n, SUM(amount) as total')
+                ->groupBy('payment_method')
+                ->get()
+            : collect();
+        $methodMax = max(1, (float) $byMethod->max('total'));
+
+        $trend = [];
+        $trendMax = 1;
+        for ($i = 5; $i >= 0; $i--) {
+            $start = now()->subMonths($i)->startOfMonth();
+            $end = now()->subMonths($i)->endOfMonth();
+            $total = $schoolId ? (float) $pay()->whereBetween('paid_at', [$start, $end])->sum('amount') : 0;
+            $trend[] = ['label' => $start->format('M'), 'total' => $total];
+            $trendMax = max($trendMax, $total);
+        }
+
+        $recent = $schoolId
+            ? FeePayment::with('student')->where('school_id', $schoolId)->latest('paid_at')->limit(15)->get()
+            : collect();
+
+        return view('AccountantPanel.fees.analytics', compact(
+            'schoolId', 'collectedMonth', 'collectedToday', 'collectedYtd', 'count',
+            'students', 'paidStudents', 'byMethod', 'methodMax', 'trend', 'trendMax', 'recent'
+        ));
+    }
+
     public function payrollHub()
     {
         $schoolId = $this->accountantContext->resolveSchoolId();

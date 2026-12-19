@@ -388,6 +388,7 @@ Route::get('/accounting-dashboard', [AccountantController::class, 'dashboard'])-
 
 //route for fee management
 Route::get('/fee-management', [AccountantController::class, 'feeManagement'])->name('accounting.feeManagement');
+Route::get('/fee-analytics', [AccountantController::class, 'feeAnalytics'])->name('accounting.feeAnalytics');
 
 Route::get('/fee-collection', [FeePaymentController::class, 'index'])->name('accounting.feeCollection');
 Route::post('/fee-collection', [FeePaymentController::class, 'store'])->name('accounting.feeCollection.store');
