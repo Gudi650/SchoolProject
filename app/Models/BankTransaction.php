@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class BankTransaction extends Model
 {
@@ -21,5 +22,10 @@ class BankTransaction extends Model
     public function account(): BelongsTo
     {
         return $this->belongsTo(BankAccount::class, 'bank_account_id');
+    }
+
+    public function statementLine(): HasOne
+    {
+        return $this->hasOne(BankStatementLine::class);
     }
 }

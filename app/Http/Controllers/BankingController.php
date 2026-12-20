@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\BankAccount;
 use App\Models\BankAudit;
+use App\Models\BankStatementImport;
 use App\Models\BankTransaction;
 use App\Services\AccountantContextService;
 use App\Services\BankingLedgerService;
+use App\Services\BankStatementReconcileService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -15,6 +17,7 @@ class BankingController extends Controller
     public function __construct(
         private AccountantContextService $accountantContext,
         private BankingLedgerService $ledger,
+        private BankStatementReconcileService $statements,
     ) {
     }
 
@@ -60,6 +63,27 @@ class BankingController extends Controller
             $running = $opening;
         }
 
+        $statement = BankStatementImport::with(['account', 'lines'])
+            ->where('school_id', $schoolId)
+            ->latest('id')
+            ->first();
+        $unpresentedStatement = collect();
+        $unpresentedBooks = collect();
+        if ($statement) {
+            $unpresentedStatement = $statement->lines->whereNull('bank_transaction_id')->values();
+            $from = $statement->lines->min('occurred_on');
+            $to = $statement->lines->max('occurred_on');
+            if ($from && $to) {
+                $unpresentedBooks = BankTransaction::where('school_id', $schoolId)
+                    ->where('bank_account_id', $statement->bank_account_id)
+                    ->whereDate('occurred_at', '>=', $from)
+                    ->whereDate('occurred_at', '<=', $to)
+                    ->whereDoesntHave('statementLine')
+                    ->orderBy('occurred_at')
+                    ->get();
+            }
+        }
+
         return view('AccountantPanel.bankingCash', [
             'accounts' => $accounts,
             'txns' => $txns,
@@ -70,6 +94,9 @@ class BankingController extends Controller
             'todayDeposits' => $todayDeposits,
             'todayCount' => $todayCount,
             'pendingRecon' => $pendingRecon,
+            'statement' => $statement,
+            'unpresentedStatement' => $unpresentedStatement,
+            'unpresentedBooks' => $unpresentedBooks,
         ]);
     }
 
@@ -149,19 +176,18 @@ class BankingController extends Controller
         return redirect()->route('accounting.bankingCashManagement')->with('success', 'Transfer posted.');
     }
 
-    public function reconcile(int $transaction)
+    public function importStatement(Request $request)
     {
         $schoolId = $this->accountantContext->requireSchoolId();
-        $txn = BankTransaction::where('school_id', $schoolId)->findOrFail($transaction);
-        $txn->update(['reconciled_at' => now()]);
-        BankAudit::create([
-            'school_id' => $schoolId,
-            'subject' => 'transaction',
-            'subject_id' => $txn->id,
-            'user_id' => Auth::id(),
-            'action' => 'reconciled',
+        $data = $request->validate([
+            'bank_account_id' => 'required|exists:bank_accounts,id',
+            'file' => 'required|file|mimes:csv,txt|max:2048',
         ]);
+        $account = BankAccount::where('school_id', $schoolId)->findOrFail($data['bank_account_id']);
+        $import = $this->statements->import($schoolId, $account, $request->file('file'));
+        $left = $import->line_count - $import->matched_count;
 
-        return redirect()->route('accounting.bankingCashManagement')->with('success', 'Reconciled.');
+        return redirect()->route('accounting.bankingCashManagement')
+            ->with('success', "Statement imported: {$import->matched_count} matched, {$left} unpresented on statement.");
     }
 }

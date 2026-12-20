@@ -33,9 +33,7 @@ class BankingLedgerService
             'source' => $meta['source'] ?? 'manual',
             'source_id' => $meta['source_id'] ?? null,
             'occurred_at' => $meta['occurred_at'] ?? now(),
-            'reconciled_at' => array_key_exists('reconciled_at', $meta)
-                ? $meta['reconciled_at']
-                : (! empty($meta['reference']) ? now() : null),
+            'reconciled_at' => $meta['reconciled_at'] ?? null,
             'created_by' => Auth::id(),
         ]);
 

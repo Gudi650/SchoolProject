@@ -15,6 +15,7 @@
         <div class="flex flex-wrap items-center gap-3">
           <button type="button" onclick="document.getElementById('accountModal').classList.remove('hidden')" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 flex items-center gap-2">Add Account</button>
           <button type="button" onclick="document.getElementById('transferModal').classList.remove('hidden')" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">Transfer</button>
+          <button type="button" onclick="document.getElementById('statementModal').classList.remove('hidden')" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">Import statement</button>
           <button type="button" onclick="document.getElementById('txnModal').classList.remove('hidden')" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 flex items-center gap-2">
             <i data-lucide="plus" class="w-4 h-4"></i> Add Transaction
           </button>
@@ -105,9 +106,6 @@
                 <td class="px-4 py-3">{{ $fmt($t->running) }}</td>
                 <td class="px-4 py-3">
                   {{ $t->reference ?: '—' }}
-                  @if(!$t->reconciled_at)
-                    <form method="POST" action="{{ route('accounting.banking.reconcile', $t) }}" class="inline">@csrf<button class="text-xs text-indigo-600 ml-1">Reconcile</button></form>
-                  @endif
                 </td>
               </tr>
             @empty
@@ -117,6 +115,41 @@
         </table>
       </div>
     </div>
+
+    @if($statement ?? null)
+      <div class="mb-6">
+        <h2 class="text-lg font-semibold text-slate-900 mb-1">Reconcile — {{ $statement->account->name ?? 'Account' }}</h2>
+        <p class="text-sm text-slate-600 mb-4">{{ $statement->filename }} · {{ $statement->matched_count }}/{{ $statement->line_count }} matched by date + amount</p>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+            <p class="px-4 py-3 text-sm font-medium bg-amber-50">On statement, not in books ({{ $unpresentedStatement->count() }})</p>
+            <table class="w-full text-sm">
+              <thead><tr><th class="px-4 py-2 text-left">Date</th><th class="px-4 py-2 text-left">Type</th><th class="px-4 py-2 text-left">Amount</th><th class="px-4 py-2 text-left">Detail</th></tr></thead>
+              <tbody class="divide-y">
+                @forelse($unpresentedStatement as $line)
+                  <tr><td class="px-4 py-2">{{ $line->occurred_on?->format('Y-m-d') }}</td><td class="px-4 py-2">{{ ucfirst($line->type) }}</td><td class="px-4 py-2">{{ $fmt($line->amount) }}</td><td class="px-4 py-2">{{ $line->description ?: $line->reference ?: '—' }}</td></tr>
+                @empty
+                  <tr><td colspan="4" class="px-4 py-4 text-slate-500">None.</td></tr>
+                @endforelse
+              </tbody>
+            </table>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+            <p class="px-4 py-3 text-sm font-medium bg-indigo-50">In books, not on statement ({{ $unpresentedBooks->count() }})</p>
+            <table class="w-full text-sm">
+              <thead><tr><th class="px-4 py-2 text-left">Date</th><th class="px-4 py-2 text-left">Type</th><th class="px-4 py-2 text-left">Amount</th><th class="px-4 py-2 text-left">Detail</th></tr></thead>
+              <tbody class="divide-y">
+                @forelse($unpresentedBooks as $t)
+                  <tr><td class="px-4 py-2">{{ $t->occurred_at?->format('Y-m-d') }}</td><td class="px-4 py-2">{{ ucfirst($t->type) }}</td><td class="px-4 py-2">{{ $fmt($t->amount) }}</td><td class="px-4 py-2">{{ $t->description ?: $t->reference ?: '—' }}</td></tr>
+                @empty
+                  <tr><td colspan="4" class="px-4 py-4 text-slate-500">None.</td></tr>
+                @endforelse
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    @endif
 
     <div>
       <h2 class="text-lg font-semibold text-slate-900 mb-4">Cash Book (Last {{ $cashBookDays ?? 4 }} Days)</h2>
@@ -184,6 +217,23 @@
       <input name="description" placeholder="Description" class="w-full border rounded-lg px-3 py-2">
       <input name="reference" placeholder="Reference" class="w-full border rounded-lg px-3 py-2">
       <div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById('txnModal').classList.add('hidden')" class="px-4 py-2 border rounded-lg text-sm">Cancel</button><button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Save</button></div>
+    </form>
+  </div>
+
+  <div id="statementModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-slate-900/40" onclick="this.parentElement.classList.add('hidden')"></div>
+    <form method="POST" action="{{ route('accounting.banking.statement.import') }}" enctype="multipart/form-data" class="relative mx-auto mt-16 w-full max-w-md bg-white rounded-xl p-6 space-y-3">
+      @csrf
+      <h2 class="font-semibold text-lg">Import statement CSV</h2>
+      <p class="text-xs text-slate-500">Columns: <code>date,amount</code> (positive in, negative out). Or <code>date,credit,debit</code>. Optional description, reference. Dates Y-m-d or d/m/Y. Match = same account, date, amount.</p>
+      <select name="bank_account_id" required class="w-full border rounded-lg px-3 py-2">
+        <option value="">Account</option>
+        @foreach($accounts as $a)
+          <option value="{{ $a->id }}">{{ $a->name }} ({{ ucfirst($a->kind) }})</option>
+        @endforeach
+      </select>
+      <input type="file" name="file" accept=".csv,.txt" required class="w-full text-sm">
+      <div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById('statementModal').classList.add('hidden')" class="px-4 py-2 border rounded-lg text-sm">Cancel</button><button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Import</button></div>
     </form>
   </div>
 
