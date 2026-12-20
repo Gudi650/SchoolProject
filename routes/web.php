@@ -502,6 +502,9 @@ Route::get('/loan-list', function () {
 //route for loan disbursements - show approved and disbursed loans
 Route::get('/loan-disbursements', [LoanApplicationController::class, 'accountantDisbursements'])->name('accounting.loanDisbursements');
 Route::post('/loan-disbursements/{loan}/disburse', [LoanApplicationController::class, 'moveToDisbursed'])->name('accounting.loanDisburse');
+Route::get('/loan-repayments', [LoanApplicationController::class, 'accountantRepayments'])->name('accounting.loanRepayments');
+Route::get('/loan-repayments/{loan}', [LoanApplicationController::class, 'accountantRepaymentShow'])->name('accounting.loanRepayments.show');
+Route::post('/loan-repayments/{loan}', [LoanApplicationController::class, 'accountantRepaymentStore'])->name('accounting.loanRepayments.store');
 
 
 

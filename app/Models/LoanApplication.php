@@ -88,4 +88,37 @@ class LoanApplication extends Model
     {
         return $this->belongsTo(User::class, 'approved_by');
     }
+
+    public function remaining(): float
+    {
+        return max(0, round((float) $this->total_repayment - (float) $this->total_paid, 2));
+    }
+
+    public function schedule(): array
+    {
+        $months = max(1, (int) $this->duration_months);
+        $total = (float) $this->total_repayment;
+        $installment = (float) ($this->monthly_installment ?: ($months ? $total / $months : $total));
+        $start = $this->repayment_start_date?->copy()
+            ?? $this->disbursed_at?->copy()
+            ?? now();
+        $left = (float) $this->total_paid;
+        $rows = [];
+        for ($i = 0; $i < $months; $i++) {
+            $due = $i === $months - 1
+                ? round($total - round($installment, 2) * ($months - 1), 2)
+                : round($installment, 2);
+            $applied = min($due, max(0, $left));
+            $left = round($left - $applied, 2);
+            $rows[] = [
+                'n' => $i + 1,
+                'date' => $start->copy()->addMonths($i),
+                'due' => $due,
+                'paid' => $applied,
+                'status' => $applied + 0.009 >= $due ? 'paid' : ($applied > 0 ? 'partial' : 'due'),
+            ];
+        }
+
+        return $rows;
+    }
 }

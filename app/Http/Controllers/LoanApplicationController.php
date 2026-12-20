@@ -2,19 +2,26 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BankAccount;
 use App\Models\LoanApplication;
 use App\Models\LoanConfigurations;
 use App\Models\PayrollChange;
 use App\Models\PayrollConfigurations;
 use App\Models\LoanType;
+use App\Services\AccountantContextService;
+use App\Services\BankingLedgerService;
 use App\Services\TeacherContextService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class LoanApplicationController extends Controller
 {
-    public function __construct(private TeacherContextService $teacherContext)
-    {
+    public function __construct(
+        private TeacherContextService $teacherContext,
+        private AccountantContextService $accountantContext,
+        private BankingLedgerService $ledger,
+    ) {
     }
 
     //function to show teacher loan proposals/progress page
@@ -481,5 +488,89 @@ class LoanApplicationController extends Controller
         return back()->with('success', 'Loan disbursed and payroll change created successfully.');
     }
 
+    public function accountantRepayments()
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        $loans = LoanApplication::with(['user', 'loanType'])
+            ->where('school_id', $schoolId)
+            ->whereIn('status', ['disbursed', 'active', 'completed'])
+            ->latest('disbursed_at')
+            ->get();
 
+        return view('AccountantPanel.Loans.repayments', compact('loans'));
+    }
+
+    public function accountantRepaymentShow(int $loan)
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        $loan = LoanApplication::with(['user', 'loanType'])
+            ->where('school_id', $schoolId)
+            ->findOrFail($loan);
+        abort_unless(in_array($loan->status, ['disbursed', 'active', 'completed'], true), 404);
+        $accounts = BankAccount::where('school_id', $schoolId)->orderBy('kind')->orderBy('name')->get();
+        $schedule = $loan->schedule();
+
+        return view('AccountantPanel.Loans.repay', compact('loan', 'accounts', 'schedule'));
+    }
+
+    public function accountantRepaymentStore(Request $request, int $loan)
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        $loan = LoanApplication::where('school_id', $schoolId)->findOrFail($loan);
+        abort_unless(in_array($loan->status, ['disbursed', 'active'], true), 403, 'This loan is not open for repayment.');
+
+        $remaining = $loan->remaining();
+        abort_if($remaining <= 0.009, 422, 'Loan is already paid.');
+
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:0.01|max:'.$remaining,
+            'payment_method' => 'required|in:cash,mobile,bank',
+            'bank_account_id' => 'required|exists:bank_accounts,id',
+            'paid_at' => 'required|date',
+            'reference' => 'nullable|string|max:100',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $kind = $this->ledger->kindForMethod($validated['payment_method']);
+        $account = BankAccount::where('school_id', $schoolId)
+            ->where('kind', $kind)
+            ->where('id', $validated['bank_account_id'])
+            ->first();
+        if (! $account) {
+            return back()->withErrors(['bank_account_id' => 'Select an account that matches this payment method.'])->withInput();
+        }
+
+        $amount = round((float) $validated['amount'], 2);
+
+        DB::transaction(function () use ($loan, $schoolId, $account, $amount, $validated) {
+            $loan->total_paid = round((float) $loan->total_paid + $amount, 2);
+            $loan->status = $loan->remaining() <= 0.009 ? 'completed' : 'active';
+            $loan->save();
+
+            $change = PayrollChange::where('loan_application_id', $loan->id)
+                ->where('adjustment_type', 'loan_repayment')
+                ->latest('id')
+                ->first();
+            if ($change) {
+                $change->loan_total_applied = (float) $loan->total_paid;
+                $change->loan_remaining_balance = $loan->remaining();
+                if ($change->stop_on_zero_balance && $change->loan_remaining_balance <= 0.009) {
+                    $change->status = 'completed';
+                }
+                $change->save();
+            }
+
+            $this->ledger->post($schoolId, $account, 'credit', $amount, [
+                'description' => 'Loan repayment '.$loan->loan_reference,
+                'reference' => $validated['reference'] ?? $loan->loan_reference,
+                'source' => 'loan_repayment',
+                'source_id' => $loan->id,
+                'occurred_at' => $validated['paid_at'],
+            ]);
+        });
+
+        return redirect()
+            ->route('accounting.loanRepayments.show', $loan->id)
+            ->with('success', 'Repayment recorded.');
+    }
 }
