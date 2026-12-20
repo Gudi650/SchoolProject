@@ -9,7 +9,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div>
         <h1 class="text-xl font-bold text-slate-900">Reports</h1>
-        <p class="text-sm text-slate-600">{{ $from->format('M j, Y') }} – {{ $to->format('M j, Y') }}</p>
+        <p class="text-sm text-slate-600">{{ $from->format('M j, Y') }} – {{ $to->format('M j, Y') }} · general ledger</p>
       </div>
       <form method="GET" class="flex flex-wrap gap-2 items-end">
         <input type="date" name="from" value="{{ $from->format('Y-m-d') }}" class="border rounded-lg px-3 py-2 text-sm">
@@ -17,6 +17,20 @@
         <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Apply</button>
         <a href="{{ route('accounting.reports.pdf', array_merge($q, ['type' => 'hub'])) }}" class="px-4 py-2 border rounded-lg text-sm">PDF</a>
       </form>
+    </div>
+    @if(session('success'))<div class="rounded-lg bg-green-50 text-green-800 text-sm p-3">{{ session('success') }}</div>@endif
+    @if($errors->any())<div class="rounded-lg bg-red-50 text-red-800 text-sm p-3">{{ $errors->first() }}</div>@endif
+    @php $p = $glPeriod ?? null; @endphp
+    <div class="bg-white border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <p class="text-sm text-slate-700">{{ now()->format('F Y') }} is {{ $p?->closed_at ? 'closed' : 'open' }}. Reports use the general ledger. Closed months reject new posts.</p>
+      @if(!($p?->closed_at))
+        <form method="POST" action="{{ route('accounting.reports.closePeriod') }}" onsubmit="return confirm('Close {{ now()->format('F Y') }}? You cannot post into it after this.')">
+          @csrf
+          <input type="hidden" name="year" value="{{ now()->year }}">
+          <input type="hidden" name="month" value="{{ now()->month }}">
+          <button class="px-4 py-2 border border-red-300 text-red-700 rounded-lg text-sm">Close this month</button>
+        </form>
+      @endif
     </div>
 
     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">

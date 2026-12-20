@@ -8,7 +8,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div>
         <h1 class="text-xl font-bold text-slate-900">Trial balance</h1>
-        <p class="text-sm text-slate-600">As of {{ $to->format('M j, Y') }} · accounts balance (debits = credits)</p>
+        <p class="text-sm text-slate-600">As of {{ $to->format('M j, Y') }} · general ledger (debits = credits)</p>
       </div>
       <form method="GET" class="flex flex-wrap gap-2 items-end">
         <input type="date" name="from" value="{{ $from->format('Y-m-d') }}" class="border rounded-lg px-3 py-2 text-sm">
@@ -22,23 +22,19 @@
       <table class="w-full text-sm">
         <thead class="bg-indigo-50 border-b"><tr><th class="px-4 py-3 text-left">Account</th><th class="px-4 py-3 text-right">Debit</th><th class="px-4 py-3 text-right">Credit</th></tr></thead>
         <tbody class="divide-y">
-          @foreach($accounts as $a)
-            @php $b = (float) $a['balance']; @endphp
+          @forelse($tbRows as $r)
             <tr>
-              <td class="px-4 py-2">{{ $a['name'] }} ({{ ucfirst($a['kind']) }})</td>
-              <td class="px-4 py-2 text-right">{{ $dash($b > 0 ? $b : 0) }}</td>
-              <td class="px-4 py-2 text-right">{{ $dash($b < 0 ? abs($b) : 0) }}</td>
+              <td class="px-4 py-2">{{ $r['code'] }} {{ $r['name'] }}</td>
+              <td class="px-4 py-2 text-right">{{ $dash($r['debit']) }}</td>
+              <td class="px-4 py-2 text-right">{{ $dash($r['credit']) }}</td>
             </tr>
-          @endforeach
-          <tr><td class="px-4 py-2">Open invoices (receivable)</td><td class="px-4 py-2 text-right">{{ $dash($invoicesOpen) }}</td><td class="px-4 py-2 text-right">—</td></tr>
-          <tr><td class="px-4 py-2">Fixed assets (net)</td><td class="px-4 py-2 text-right">{{ $dash($fixedAssets) }}</td><td class="px-4 py-2 text-right">—</td></tr>
-          <tr><td class="px-4 py-2">Unpaid expenses (payable)</td><td class="px-4 py-2 text-right">—</td><td class="px-4 py-2 text-right">{{ $dash($expensesUnpaid) }}</td></tr>
-          <tr><td class="px-4 py-2">Staff loans outstanding</td><td class="px-4 py-2 text-right">—</td><td class="px-4 py-2 text-right">{{ $dash($loansOutstanding) }}</td></tr>
-          <tr><td class="px-4 py-2">Net position</td><td class="px-4 py-2 text-right">{{ $dash($tbEquityDr) }}</td><td class="px-4 py-2 text-right">{{ $dash($tbEquityCr) }}</td></tr>
+          @empty
+            <tr><td colspan="3" class="px-4 py-4 text-slate-500">No ledger activity yet.</td></tr>
+          @endforelse
           <tr class="bg-slate-50 font-semibold"><td class="px-4 py-2">Total</td><td class="px-4 py-2 text-right">{{ $fmt($debitTotal) }}</td><td class="px-4 py-2 text-right">{{ $fmt($creditTotal) }}</td></tr>
         </tbody>
       </table>
-      <p class="px-4 py-3 text-xs text-slate-500">Debits equal credits. Same accounts as Position. Bank lines use live account balances.</p>
+      <p class="px-4 py-3 text-xs text-slate-500">Posted journals only. Closed months are included if they already have entries.</p>
     </div>
   </main>
 </x-Account-sidebar>

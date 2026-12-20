@@ -11,6 +11,10 @@ use Illuminate\Validation\ValidationException;
 
 class BankingLedgerService
 {
+    public function __construct(private GlService $gl)
+    {
+    }
+
     public function kindForMethod(string $method): string
     {
         return $method === 'cash' ? 'cash' : 'bank';
@@ -23,30 +27,35 @@ class BankingLedgerService
 
     public function post(int $schoolId, BankAccount $account, string $type, float $amount, array $meta = []): BankTransaction
     {
-        $txn = BankTransaction::create([
-            'school_id' => $schoolId,
-            'bank_account_id' => $account->id,
-            'type' => $type,
-            'amount' => $amount,
-            'description' => $meta['description'] ?? null,
-            'reference' => $meta['reference'] ?? null,
-            'source' => $meta['source'] ?? 'manual',
-            'source_id' => $meta['source_id'] ?? null,
-            'occurred_at' => $meta['occurred_at'] ?? now(),
-            'reconciled_at' => $meta['reconciled_at'] ?? null,
-            'created_by' => Auth::id(),
-        ]);
+        return DB::transaction(function () use ($schoolId, $account, $type, $amount, $meta) {
+            $occurred = $meta['occurred_at'] ?? now();
+            $this->gl->assertOpen($schoolId, $occurred);
+            $txn = BankTransaction::create([
+                'school_id' => $schoolId,
+                'bank_account_id' => $account->id,
+                'type' => $type,
+                'amount' => $amount,
+                'description' => $meta['description'] ?? null,
+                'reference' => $meta['reference'] ?? null,
+                'source' => $meta['source'] ?? 'manual',
+                'source_id' => $meta['source_id'] ?? null,
+                'occurred_at' => $occurred,
+                'reconciled_at' => $meta['reconciled_at'] ?? null,
+                'created_by' => Auth::id(),
+            ]);
 
-        BankAudit::create([
-            'school_id' => $schoolId,
-            'subject' => 'transaction',
-            'subject_id' => $txn->id,
-            'user_id' => Auth::id(),
-            'action' => 'created',
-            'changes' => ['after' => $txn->only(['type', 'amount', 'source'])],
-        ]);
+            BankAudit::create([
+                'school_id' => $schoolId,
+                'subject' => 'transaction',
+                'subject_id' => $txn->id,
+                'user_id' => Auth::id(),
+                'action' => 'created',
+                'changes' => ['after' => $txn->only(['type', 'amount', 'source'])],
+            ]);
+            $this->gl->fromBankTxn($txn, $account);
 
-        return $txn;
+            return $txn;
+        });
     }
 
     public function postFromFee(int $schoolId, $payment, ?BankAccount $account = null): void

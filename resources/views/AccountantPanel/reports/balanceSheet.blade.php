@@ -5,7 +5,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div>
         <h1 class="text-xl font-bold text-slate-900">Position</h1>
-        <p class="text-sm text-slate-600">As of {{ $to->format('M j, Y') }} · cash, receivables, fixed assets, unpaid items</p>
+        <p class="text-sm text-slate-600">As of {{ $to->format('M j, Y') }} · general ledger</p>
       </div>
       <form method="GET" class="flex flex-wrap gap-2 items-end">
         <input type="date" name="from" value="{{ $from->format('Y-m-d') }}" class="border rounded-lg px-3 py-2 text-sm">
@@ -26,13 +26,10 @@
         <table class="w-full text-sm">
           <tbody class="divide-y">
             @forelse($accounts as $a)
-              <tr><td class="px-4 py-2 text-slate-600">{{ $a['name'] }} ({{ ucfirst($a['kind']) }})</td><td class="px-4 py-2 text-right">{{ $fmt($a['balance']) }}</td></tr>
+              <tr><td class="px-4 py-2 text-slate-600">{{ $a['name'] }}</td><td class="px-4 py-2 text-right">{{ $fmt($a['balance']) }}</td></tr>
             @empty
-              <tr><td class="px-4 py-2 text-slate-500" colspan="2">No bank accounts</td></tr>
+              <tr><td class="px-4 py-2 text-slate-500" colspan="2">No asset balances</td></tr>
             @endforelse
-            <tr class="bg-slate-50"><td class="px-4 py-2 font-semibold">Cash on hand</td><td class="px-4 py-2 text-right font-semibold">{{ $fmt($cashOnHand) }}</td></tr>
-            <tr><td class="px-4 py-2 text-slate-600">Open invoices (receivable)</td><td class="px-4 py-2 text-right">{{ $fmt($invoicesOpen) }}</td></tr>
-            <tr><td class="px-4 py-2 text-slate-600">Fixed assets (net)</td><td class="px-4 py-2 text-right">{{ $fmt($fixedAssets) }}</td></tr>
             <tr class="font-bold"><td class="px-4 py-2">Total assets</td><td class="px-4 py-2 text-right">{{ $fmt($assets) }}</td></tr>
           </tbody>
         </table>
@@ -41,13 +38,13 @@
         <h2 class="px-4 py-3 font-semibold border-b bg-slate-50 text-sm">Liabilities</h2>
         <table class="w-full text-sm">
           <tbody class="divide-y">
-            <tr><td class="px-4 py-2 text-slate-600">Unpaid expenses</td><td class="px-4 py-2 text-right">{{ $fmt($expensesUnpaid) }}</td></tr>
-            <tr><td class="px-4 py-2 text-slate-600">Staff loans outstanding</td><td class="px-4 py-2 text-right">{{ $fmt($loansOutstanding) }}</td></tr>
-            <tr class="bg-slate-50 font-semibold"><td class="px-4 py-2">Total liabilities</td><td class="px-4 py-2 text-right">{{ $fmt($liabilities) }}</td></tr>
+            <tr><td class="px-4 py-2 text-slate-600">Liabilities</td><td class="px-4 py-2 text-right">{{ $fmt($liabilities) }}</td></tr>
+            <tr><td class="px-4 py-2 text-slate-600">Equity (incl. current result)</td><td class="px-4 py-2 text-right">{{ $fmt($equity) }}</td></tr>
+            <tr class="bg-slate-50 font-semibold"><td class="px-4 py-2">Liabilities + equity</td><td class="px-4 py-2 text-right">{{ $fmt($liabilities + $equity) }}</td></tr>
             <tr class="font-bold"><td class="px-4 py-2">Net position</td><td class="px-4 py-2 text-right {{ $equity >= 0 ? 'text-green-700' : 'text-red-700' }}">{{ $fmt($equity) }}</td></tr>
           </tbody>
         </table>
-        <p class="px-4 py-3 text-xs text-slate-500">Fixed assets are in-use book value (straight-line to salvage as of the report date).</p>
+        <p class="px-4 py-3 text-xs text-slate-500">From journals. Staff loans live in 1200 on the asset side.</p>
       </div>
     </div>
   </main>

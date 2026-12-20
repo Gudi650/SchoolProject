@@ -5,6 +5,7 @@ use App\Http\Controllers\BankingController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FeePaymentController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\LedgerController;
 use App\Http\Controllers\FinanceCategoryController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\VendorController;
@@ -585,6 +586,10 @@ Route::get('/reports/trial-balance', [ReportController::class, 'trialBalance'])-
 Route::get('/reports/cash-flow', [ReportController::class, 'cashFlow'])->name('accounting.reports.cashFlow');
 Route::get('/reports/profit-loss', [ReportController::class, 'profitLoss'])->name('accounting.reports.profitLoss');
 Route::get('/reports/pdf', [ReportController::class, 'pdf'])->name('accounting.reports.pdf');
+Route::post('/reports/close-period', [ReportController::class, 'closePeriod'])->name('accounting.reports.closePeriod');
+Route::get('/ledger/chart', [LedgerController::class, 'chart'])->name('accounting.ledger.chart');
+Route::get('/ledger/journals', [LedgerController::class, 'journals'])->name('accounting.ledger.journals');
+Route::get('/ledger/accounts/{code}', [LedgerController::class, 'account'])->name('accounting.ledger.account');
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////////

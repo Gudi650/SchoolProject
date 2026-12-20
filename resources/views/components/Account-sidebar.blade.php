@@ -325,22 +325,36 @@
 
           <li>
             <div class="relative">
-              <button id="reportsToggle" aria-expanded="{{ request()->routeIs('accounting.reportsManagement', 'accounting.reports.balanceSheet', 'accounting.reports.trialBalance', 'accounting.reports.cashFlow', 'accounting.reports.profitLoss') ? 'true' : 'false' }}" class="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('accounting.reportsManagement', 'accounting.reports.balanceSheet', 'accounting.reports.trialBalance', 'accounting.reports.cashFlow', 'accounting.reports.profitLoss') ? 'text-indigo-700 bg-indigo-100/50' : 'text-slate-700 hover:bg-indigo-100/50 hover:text-indigo-700' }}">
+              <button id="reportsToggle" aria-expanded="{{ request()->routeIs('accounting.reportsManagement', 'accounting.reports.balanceSheet', 'accounting.reports.trialBalance', 'accounting.reports.cashFlow', 'accounting.reports.profitLoss', 'accounting.ledger.*') ? 'true' : 'false' }}" class="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('accounting.reportsManagement', 'accounting.reports.balanceSheet', 'accounting.reports.trialBalance', 'accounting.reports.cashFlow', 'accounting.reports.profitLoss', 'accounting.ledger.*') ? 'text-indigo-700 bg-indigo-100/50' : 'text-slate-700 hover:bg-indigo-100/50 hover:text-indigo-700' }}">
                 <span class="flex items-center gap-3">
                   <i data-lucide="file-text" class="w-5 h-5"></i>
                   <span class="text-sm font-medium nav-label">Reports</span>
                 </span>
-                <span id="reportsChevron" class="transition-transform duration-200 {{ request()->routeIs('accounting.reportsManagement', 'accounting.reports.balanceSheet', 'accounting.reports.trialBalance', 'accounting.reports.cashFlow', 'accounting.reports.profitLoss') ? 'rotate-180' : '' }}">
+                <span id="reportsChevron" class="transition-transform duration-200 {{ request()->routeIs('accounting.reportsManagement', 'accounting.reports.balanceSheet', 'accounting.reports.trialBalance', 'accounting.reports.cashFlow', 'accounting.reports.profitLoss', 'accounting.ledger.*') ? 'rotate-180' : '' }}">
                   <i data-lucide="chevron-down" class="w-4 h-4 text-sm"></i>
                 </span>
               </button>
 
-              <ul id="reportsMenu" class="{{ request()->routeIs('accounting.reportsManagement', 'accounting.reports.balanceSheet', 'accounting.reports.trialBalance', 'accounting.reports.cashFlow', 'accounting.reports.profitLoss') ? 'mt-1 space-y-1 pl-10' : 'hidden mt-1 space-y-1 pl-10' }}">
+              <ul id="reportsMenu" class="{{ request()->routeIs('accounting.reportsManagement', 'accounting.reports.balanceSheet', 'accounting.reports.trialBalance', 'accounting.reports.cashFlow', 'accounting.reports.profitLoss', 'accounting.ledger.*') ? 'mt-1 space-y-1 pl-10' : 'hidden mt-1 space-y-1 pl-10' }}">
                 <li>
                   <a href="{{ route('accounting.reportsManagement') }}"
                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('accounting.reportsManagement') ? 'text-indigo-700 bg-indigo-100/50' : 'text-slate-700 hover:bg-indigo-100/50 hover:text-indigo-700' }}">
                     <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
                     Reports Dashboard
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ route('accounting.ledger.chart') }}"
+                  class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('accounting.ledger.chart', 'accounting.ledger.account') ? 'text-indigo-700 bg-indigo-100/50' : 'text-slate-700 hover:bg-indigo-100/50 hover:text-indigo-700' }}">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                    Chart of accounts
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ route('accounting.ledger.journals') }}"
+                  class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('accounting.ledger.journals') ? 'text-indigo-700 bg-indigo-100/50' : 'text-slate-700 hover:bg-indigo-100/50 hover:text-indigo-700' }}">
+                    <i data-lucide="book" class="w-4 h-4"></i>
+                    Journals
                   </a>
                 </li>
                 <li>

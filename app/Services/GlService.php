@@ -1,0 +1,244 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\BankAccount;
+use App\Models\BankTransaction;
+use App\Models\GlAccount;
+use App\Models\GlJournal;
+use App\Models\GlJournalLine;
+use App\Models\GlPeriod;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class GlService
+{
+    private const COUNTER = [
+        'fee_payment' => '4000',
+        'invoice' => '4010',
+        'expense' => '5000',
+        'payroll' => '5100',
+        'loan_disbursement' => '1200',
+        'loan_repayment' => '1200',
+        'transfer' => '1999',
+        'manual' => '9999',
+        'opening' => '3000',
+    ];
+
+    public function assertOpen(int $schoolId, $date): void
+    {
+        $d = Carbon::parse($date);
+        $p = GlPeriod::firstOrCreate(
+            ['school_id' => $schoolId, 'year' => $d->year, 'month' => $d->month],
+            ['closed_at' => null]
+        );
+        if ($p->isClosed()) {
+            throw ValidationException::withMessages([
+                'occurred_at' => 'Period '.$d->format('M Y').' is closed.',
+            ]);
+        }
+    }
+
+    public function close(int $schoolId, int $year, int $month): void
+    {
+        $p = GlPeriod::firstOrCreate(
+            ['school_id' => $schoolId, 'year' => $year, 'month' => $month],
+            []
+        );
+        if ($p->isClosed()) {
+            throw ValidationException::withMessages(['period' => 'Already closed.']);
+        }
+        $p->update(['closed_at' => now(), 'closed_by' => Auth::id()]);
+    }
+
+    public function fromBankTxn(BankTransaction $txn, BankAccount $account, bool $lock = true): void
+    {
+        if (GlJournal::where('source', 'bank_transaction')->where('source_id', $txn->id)->exists()) {
+            return;
+        }
+        $cash = $account->kind === 'cash' ? '1000' : '1010';
+        $other = self::COUNTER[$txn->source] ?? '9999';
+        $amt = (float) $txn->amount;
+        $lines = $txn->type === 'credit'
+            ? [[$cash, $amt, 0], [$other, 0, $amt]]
+            : [[$other, $amt, 0], [$cash, 0, $amt]];
+        $this->write($txn->school_id, $txn->occurred_at, $txn->description, 'bank_transaction', $txn->id, $lines, $lock);
+    }
+
+    public function opening(BankAccount $account, bool $lock = true): void
+    {
+        $amt = (float) $account->opening_balance;
+        if ($amt < 0.01) {
+            return;
+        }
+        if (GlJournal::where('school_id', $account->school_id)->where('source', 'opening')->where('source_id', $account->id)->exists()) {
+            return;
+        }
+        $cash = $account->kind === 'cash' ? '1000' : '1010';
+        $this->write($account->school_id, $account->created_at ?? now(), 'Opening '.$account->name, 'opening', $account->id, [
+            [$cash, $amt, 0],
+            ['3000', 0, $amt],
+        ], $lock);
+    }
+
+    public function backfill(int $schoolId): void
+    {
+        BankAccount::where('school_id', $schoolId)->get()->each(fn ($a) => $this->opening($a, false));
+        BankTransaction::with('account')->where('school_id', $schoolId)->orderBy('id')->get()
+            ->each(function ($t) {
+                if ($t->account) {
+                    $this->fromBankTxn($t, $t->account, false);
+                }
+            });
+    }
+
+    public function snapshot(int $schoolId, Carbon $from, Carbon $to): array
+    {
+        $this->backfill($schoolId);
+        $ids = GlAccount::pluck('id', 'code');
+        $period = fn ($q) => $q->whereHas('journal', fn ($j) => $j->where('school_id', $schoolId)->whereBetween('posted_on', [$from->toDateString(), $to->toDateString()]));
+        $asOf = fn ($q) => $q->whereHas('journal', fn ($j) => $j->where('school_id', $schoolId)->whereDate('posted_on', '<=', $to->toDateString()));
+
+        $net = function ($code, $inPeriod) use ($ids, $period, $asOf) {
+            $id = $ids[$code] ?? 0;
+            $q = GlJournalLine::query()->where('gl_account_id', $id);
+            $inPeriod ? $period($q) : $asOf($q);
+            $row = $q->selectRaw('COALESCE(SUM(debit),0) d, COALESCE(SUM(credit),0) c')->first();
+
+            return [(float) $row->d, (float) $row->c];
+        };
+
+        $fees = $net('4000', true)[1] - $net('4000', true)[0];
+        $invoiceOther = $net('4010', true)[1] - $net('4010', true)[0];
+        $payroll = $net('5100', true)[0] - $net('5100', true)[1];
+        $expensesPaid = $net('5000', true)[0] - $net('5000', true)[1];
+        $loansOut = $net('1200', true)[0];
+        $income = $fees + $invoiceOther;
+        $expensesAll = $expensesPaid;
+        $out = $expensesPaid + $payroll;
+        $surplus = $income - $expensesAll - $payroll;
+        $cashDr = $net('1000', true)[0] + $net('1010', true)[0];
+        $cashCr = $net('1000', true)[1] + $net('1010', true)[1];
+        $cash = $cashDr - $cashCr;
+        $cashOnHand = ($net('1000', false)[0] - $net('1000', false)[1]) + ($net('1010', false)[0] - $net('1010', false)[1]);
+
+        $tbRows = [];
+        $debitTotal = 0;
+        $creditTotal = 0;
+        foreach (GlAccount::orderBy('code')->get() as $a) {
+            [$d, $c] = $net($a->code, false);
+            $bal = $d - $c;
+            if (abs($bal) < 0.009) {
+                continue;
+            }
+            $dr = $bal > 0 ? $bal : 0;
+            $cr = $bal < 0 ? abs($bal) : 0;
+            $tbRows[] = ['code' => $a->code, 'name' => $a->name, 'type' => $a->type, 'debit' => $dr, 'credit' => $cr, 'balance' => $bal];
+            $debitTotal += $dr;
+            $creditTotal += $cr;
+        }
+
+        $assets = 0;
+        $liabilities = 0;
+        $equity = 0;
+        $accounts = [];
+        foreach ($tbRows as $r) {
+            if ($r['type'] === 'asset') {
+                $assets += $r['balance'];
+                $accounts[] = ['name' => $r['code'].' '.$r['name'], 'kind' => 'gl', 'balance' => $r['balance']];
+            } elseif ($r['type'] === 'liability') {
+                $liabilities += -$r['balance'];
+            } elseif ($r['type'] === 'equity') {
+                $equity += -$r['balance'];
+            } elseif ($r['type'] === 'income') {
+                $equity += -$r['balance'];
+            } else {
+                $equity -= $r['balance'];
+            }
+        }
+
+        $trend = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $start = now()->subMonths($i)->startOfMonth();
+            $end = now()->subMonths($i)->endOfMonth();
+            $s = $this->monthCash($schoolId, $ids, $start, $end);
+            $trend[] = ['label' => $start->format('M Y'), 'in' => $s[0], 'out' => $s[1]];
+        }
+
+        $period = GlPeriod::firstOrCreate(
+            ['school_id' => $schoolId, 'year' => now()->year, 'month' => now()->month],
+            []
+        );
+
+        return [
+            'fees' => $fees,
+            'invoiceOther' => $invoiceOther,
+            'income' => $income,
+            'payroll' => $payroll,
+            'expensesPaid' => $expensesPaid,
+            'expensesAll' => $expensesAll,
+            'out' => $out,
+            'surplus' => $surplus,
+            'cash' => $cash,
+            'cashOnHand' => $cashOnHand,
+            'cashNet' => $cash,
+            'loansOut' => $loansOut,
+            'byCategory' => collect(['Operating expenses' => $expensesPaid]),
+            'trend' => $trend,
+            'tbRows' => $tbRows,
+            'debitTotal' => $debitTotal,
+            'creditTotal' => $creditTotal,
+            'accounts' => collect($accounts),
+            'assets' => $assets,
+            'liabilities' => $liabilities,
+            'equity' => $equity,
+            'invoicesOpen' => 0,
+            'fixedAssets' => 0,
+            'expensesUnpaid' => 0,
+            'loansOutstanding' => max(0, $net('1200', false)[0] - $net('1200', false)[1]),
+            'receivables' => 0,
+            'tbEquityDr' => 0,
+            'tbEquityCr' => 0,
+            'glPeriod' => $period,
+        ];
+    }
+
+    private function monthCash(int $schoolId, $ids, Carbon $start, Carbon $end): array
+    {
+        $sum = function ($code, $col) use ($schoolId, $ids, $start, $end) {
+            return (float) GlJournalLine::where('gl_account_id', $ids[$code] ?? 0)
+                ->whereHas('journal', fn ($j) => $j->where('school_id', $schoolId)->whereBetween('posted_on', [$start->toDateString(), $end->toDateString()]))
+                ->sum($col);
+        };
+        $in = $sum('4000', 'credit') + $sum('4010', 'credit');
+        $out = $sum('5000', 'debit') + $sum('5100', 'debit');
+
+        return [$in, $out];
+    }
+
+    private function write(int $schoolId, $date, ?string $desc, string $source, ?int $sourceId, array $lines, bool $lock): void
+    {
+        if ($lock) {
+            $this->assertOpen($schoolId, $date);
+        }
+        $codes = GlAccount::pluck('id', 'code');
+        $j = GlJournal::create([
+            'school_id' => $schoolId,
+            'posted_on' => Carbon::parse($date)->toDateString(),
+            'description' => $desc,
+            'source' => $source,
+            'source_id' => $sourceId,
+            'created_by' => Auth::id(),
+        ]);
+        foreach ($lines as [$code, $dr, $cr]) {
+            GlJournalLine::create([
+                'journal_id' => $j->id,
+                'gl_account_id' => $codes[$code],
+                'debit' => $dr,
+                'credit' => $cr,
+            ]);
+        }
+    }
+}

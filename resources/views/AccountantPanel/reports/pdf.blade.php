@@ -61,34 +61,25 @@
   @elseif($type === 'trial')
     <table>
       <tr><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr>
-      @foreach($accounts as $a)
-        @php $b = (float) $a['balance']; @endphp
+      @foreach($tbRows as $r)
         <tr>
-          <td>{{ $a['name'] }} ({{ ucfirst($a['kind']) }})</td>
-          <td class="r">{{ $b > 0 ? $fmt($b) : '—' }}</td>
-          <td class="r">{{ $b < 0 ? $fmt(abs($b)) : '—' }}</td>
+          <td>{{ $r['code'] }} {{ $r['name'] }}</td>
+          <td class="r">{{ $r['debit'] > 0.009 ? $fmt($r['debit']) : '—' }}</td>
+          <td class="r">{{ $r['credit'] > 0.009 ? $fmt($r['credit']) : '—' }}</td>
         </tr>
       @endforeach
-      <tr><td>Open invoices</td><td class="r">{{ $fmt($invoicesOpen) }}</td><td class="r">—</td></tr>
-      <tr><td>Fixed assets (net)</td><td class="r">{{ $fmt($fixedAssets) }}</td><td class="r">—</td></tr>
-      <tr><td>Unpaid expenses</td><td class="r">—</td><td class="r">{{ $fmt($expensesUnpaid) }}</td></tr>
-      <tr><td>Staff loans outstanding</td><td class="r">—</td><td class="r">{{ $fmt($loansOutstanding) }}</td></tr>
-      <tr><td>Net position</td><td class="r">{{ $tbEquityDr > 0 ? $fmt($tbEquityDr) : '—' }}</td><td class="r">{{ $tbEquityCr > 0 ? $fmt($tbEquityCr) : '—' }}</td></tr>
       <tr class="b"><td>Total</td><td class="r">{{ $fmt($debitTotal) }}</td><td class="r">{{ $fmt($creditTotal) }}</td></tr>
     </table>
   @else
     <table>
       <tr><td class="b" colspan="2">Assets</td></tr>
       @foreach($accounts as $a)
-        <tr><td>{{ $a['name'] }} ({{ ucfirst($a['kind']) }})</td><td class="r">{{ $fmt($a['balance']) }}</td></tr>
+        <tr><td>{{ $a['name'] }}</td><td class="r">{{ $fmt($a['balance']) }}</td></tr>
       @endforeach
-      <tr><td>Open invoices</td><td class="r">{{ $fmt($invoicesOpen) }}</td></tr>
-      <tr><td>Fixed assets (net)</td><td class="r">{{ $fmt($fixedAssets) }}</td></tr>
       <tr><td class="b">Total assets</td><td class="r b">{{ $fmt($assets) }}</td></tr>
-      <tr><td class="b" colspan="2">Liabilities</td></tr>
-      <tr><td>Unpaid expenses</td><td class="r">{{ $fmt($expensesUnpaid) }}</td></tr>
-      <tr><td>Staff loans outstanding</td><td class="r">{{ $fmt($loansOutstanding) }}</td></tr>
-      <tr><td class="b">Total liabilities</td><td class="r b">{{ $fmt($liabilities) }}</td></tr>
+      <tr><td class="b" colspan="2">Liabilities &amp; equity</td></tr>
+      <tr><td>Liabilities</td><td class="r">{{ $fmt($liabilities) }}</td></tr>
+      <tr><td>Equity (incl. current result)</td><td class="r">{{ $fmt($equity) }}</td></tr>
       <tr><td class="b">Net position</td><td class="r b">{{ $fmt($equity) }}</td></tr>
     </table>
   @endif

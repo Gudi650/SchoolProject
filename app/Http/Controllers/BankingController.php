@@ -18,6 +18,7 @@ class BankingController extends Controller
         private AccountantContextService $accountantContext,
         private BankingLedgerService $ledger,
         private BankStatementReconcileService $statements,
+        private \App\Services\GlService $gl,
     ) {
     }
 
@@ -126,6 +127,7 @@ class BankingController extends Controller
             'action' => 'created',
             'changes' => ['after' => $data],
         ]);
+        $this->gl->opening($account);
 
         return redirect()->route('accounting.bankingCashManagement')->with('success', 'Account added.');
     }
