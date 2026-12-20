@@ -71,7 +71,7 @@ class BankingController extends Controller
             'kind' => 'required|in:bank,cash',
             'account_type' => 'nullable|string|max:32',
             'account_number' => 'nullable|string|max:64',
-            'opening_balance' => 'nullable|numeric|min:0',
+            'opening_balance' => 'nullable|numeric|min:0|max:999999999999999.99',
         ]);
 
         $account = BankAccount::create([

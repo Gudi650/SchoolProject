@@ -157,7 +157,7 @@
       </select>
       <input name="account_type" placeholder="Type (Current / Savings)" class="w-full border rounded-lg px-3 py-2">
       <input name="account_number" placeholder="Account number" class="w-full border rounded-lg px-3 py-2">
-      <input name="opening_balance" type="number" step="0.01" min="0" placeholder="Opening balance" class="w-full border rounded-lg px-3 py-2">
+      <input name="opening_balance" type="number" step="0.01" min="0" max="999999999999999.99" placeholder="Opening balance" class="w-full border rounded-lg px-3 py-2">
       <div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById('accountModal').classList.add('hidden')" class="px-4 py-2 border rounded-lg text-sm">Cancel</button><button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Save</button></div>
     </form>
   </div>

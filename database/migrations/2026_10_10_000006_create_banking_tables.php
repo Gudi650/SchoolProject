@@ -15,7 +15,7 @@ return new class extends Migration
             $table->string('kind', 16)->default('bank');
             $table->string('account_type', 32)->nullable();
             $table->string('account_number', 64)->nullable();
-            $table->decimal('opening_balance', 12, 2)->default(0);
+            $table->decimal('opening_balance', 18, 2)->default(0);
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
         });
@@ -25,7 +25,7 @@ return new class extends Migration
             $table->foreignId('school_id')->constrained('schools')->cascadeOnDelete();
             $table->foreignId('bank_account_id')->constrained('bank_accounts')->cascadeOnDelete();
             $table->string('type', 16);
-            $table->decimal('amount', 12, 2);
+            $table->decimal('amount', 18, 2);
             $table->string('description')->nullable();
             $table->string('reference')->nullable();
             $table->string('source', 32)->default('manual');
