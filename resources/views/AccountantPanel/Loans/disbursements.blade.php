@@ -22,24 +22,10 @@
 					<h1 class="text-xl sm:text-2xl font-bold text-slate-900">Loan Disbursements</h1>
 					<p class="text-xs sm:text-sm text-slate-700 mt-1">Release approved loans and track disbursement records in one place</p>
 				</div>
-				<div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 pt-3">
-					<button class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 hover:border-slate-300 transition-colors flex items-center gap-2 shadow-sm w-full sm:w-auto justify-center sm:justify-start">
-						<i data-lucide="filter" class="w-4 h-4"></i>
-						Filter
-					</button>
-					<button class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 hover:border-slate-300 transition-colors flex items-center gap-2 shadow-sm w-full sm:w-auto justify-center sm:justify-start">
-						<i data-lucide="download" class="w-4 h-4"></i>
-						Export
-					</button>
-					<button class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2 shadow-sm w-full sm:w-auto justify-center sm:justify-start">
-						<i data-lucide="send" class="w-4 h-4"></i>
-						Run Disbursement
-					</button>
-				</div>
 			</div>
 		</div>
 
-		<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6">
+		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-6">
 			<div class="bg-white rounded-xl p-4 sm:p-6 border border-indigo-100 shadow-sm">
 				<div class="flex items-center gap-3 mb-2">
 					<div class="p-2 rounded-md bg-indigo-100">
@@ -62,37 +48,6 @@
 				<p class="text-xs sm:text-sm text-cyan-600 mt-2">{{ money_format_app($disbursedTodayAmount / 100000, 1) }}L released</p>
 			</div>
 
-			<div class="bg-white rounded-xl p-4 sm:p-6 border border-green-100 shadow-sm">
-				<div class="flex items-center gap-3 mb-2">
-					<div class="p-2 rounded-md bg-green-100">
-						<i data-lucide="shield-check" class="w-4 h-4 text-green-600"></i>
-					</div>
-					<p class="text-xs sm:text-sm text-slate-600">Successful Transfers</p>
-				</div>
-				<p class="text-xl sm:text-2xl font-bold text-slate-900">{{ $successfulTransfers }}</p>
-				<p class="text-xs sm:text-sm text-green-600 mt-2">Active loans</p>
-			</div>
-
-			<div class="bg-white rounded-xl p-4 sm:p-6 border border-amber-100 shadow-sm">
-				<div class="flex items-center gap-3 mb-2">
-					<div class="p-2 rounded-md bg-amber-100">
-						<i data-lucide="clock-3" class="w-4 h-4 text-amber-600"></i>
-					</div>
-					<p class="text-xs sm:text-sm text-slate-600">Pending Confirmation</p>
-				</div>
-				<p class="text-xl sm:text-2xl font-bold text-slate-900">{{ $pendingConfirmation }}</p>
-				<p class="text-xs sm:text-sm text-amber-600 mt-2">Awaiting bank callback</p>
-			</div>
-		</div>
-
-		<div class="mb-4">
-			<div class="w-full max-w-4xl">
-				<label for="disbursement-search" class="sr-only">Search disbursements</label>
-				<div class="relative">
-					<i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
-					<input id="disbursement-search" type="search" placeholder="Search by proposal ID, employee name, payment reference, or bank account..." class="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-				</div>
-			</div>
 		</div>
 
 		<div class="space-y-6 mb-6">
@@ -247,12 +202,6 @@
 													<i data-lucide="eye" class="w-4 h-4"></i>
 														<span class="js-toggle-label">View</span>
 												</button>
-												@if ($loan->status === 'disbursed')
-													<button class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-indigo-200 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 text-xs font-medium">
-														<i data-lucide="activity" class="w-4 h-4"></i>
-														Mark Active
-													</button>
-												@endif
 											</div>
 										</td>
 									</tr>

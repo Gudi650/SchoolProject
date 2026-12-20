@@ -383,18 +383,12 @@ class LoanApplicationController extends Controller
                 return $loan->disbursed_at && $loan->disbursed_at->isToday();
             })->sum('amount');
 
-        $successfulTransfers = $recentDisbursements->where('status', 'active')->count();
-
-        $pendingConfirmation = $recentDisbursements->where('status', 'disbursed')->count();
-
         return view('AccountantPanel.Loans.disbursements', [
             'approvedLoans' => $approvedLoans,
             'recentDisbursements' => $recentDisbursements,
             'approvedQueue' => $approvedQueue,
             'disbursedToday' => $disbursedToday,
             'disbursedTodayAmount' => $disbursedTodayAmount,
-            'successfulTransfers' => $successfulTransfers,
-            'pendingConfirmation' => $pendingConfirmation,
         ]);
     }
 
