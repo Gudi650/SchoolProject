@@ -30,13 +30,22 @@ class BankingController extends Controller
         $todayDeposits = (float) BankTransaction::where('school_id', $schoolId)->where('type', 'credit')->whereDate('occurred_at', today())->sum('amount');
         $todayCount = (int) BankTransaction::where('school_id', $schoolId)->where('type', 'credit')->whereDate('occurred_at', today())->count();
 
-        $txns = BankTransaction::with('account')->where('school_id', $schoolId)->latest('occurred_at')->limit(20)->get();
-        $txns->each(fn ($t) => $t->running = $t->account?->balance());
+        $allTxns = BankTransaction::with('account')->where('school_id', $schoolId)
+            ->orderBy('occurred_at')->orderBy('id')->get();
+        $runByAccount = $accounts->mapWithKeys(fn ($a) => [$a->id => (float) $a->opening_balance]);
+        foreach ($allTxns as $t) {
+            $bal = (float) ($runByAccount[$t->bank_account_id] ?? 0);
+            $bal += $t->type === 'credit' ? (float) $t->amount : - (float) $t->amount;
+            $runByAccount[$t->bank_account_id] = $bal;
+            $t->running = $bal;
+        }
+        $txns = $allTxns->sortByDesc(fn ($t) => [$t->occurred_at?->timestamp ?? 0, $t->id])->take(20)->values();
 
         $cashIds = $accounts->where('kind', 'cash')->pluck('id');
+        $cashBookDays = 4;
         $cashBook = [];
         $running = $cashBalance;
-        for ($i = 0; $i < 4; $i++) {
+        for ($i = 0; $i < $cashBookDays; $i++) {
             $day = now()->subDays($i)->startOfDay();
             $in = $cashIds->isEmpty() ? 0 : (float) BankTransaction::whereIn('bank_account_id', $cashIds)->where('type', 'credit')->whereDate('occurred_at', $day)->sum('amount');
             $out = $cashIds->isEmpty() ? 0 : (float) BankTransaction::whereIn('bank_account_id', $cashIds)->where('type', 'debit')->whereDate('occurred_at', $day)->sum('amount');
@@ -55,6 +64,7 @@ class BankingController extends Controller
             'accounts' => $accounts,
             'txns' => $txns,
             'cashBook' => $cashBook,
+            'cashBookDays' => $cashBookDays,
             'bankBalance' => $bankBalance,
             'cashBalance' => $cashBalance,
             'todayDeposits' => $todayDeposits,
