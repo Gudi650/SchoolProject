@@ -514,6 +514,7 @@ Route::post('/loan-repayments/{loan}', [LoanApplicationController::class, 'accou
 Route::get('/banking-cash-management', [BankingController::class, 'index'])->name('accounting.bankingCashManagement');
 Route::post('/banking-cash-management/accounts', [BankingController::class, 'storeAccount'])->name('accounting.banking.accounts.store');
 Route::post('/banking-cash-management/transactions', [BankingController::class, 'storeTransaction'])->name('accounting.banking.transactions.store');
+Route::post('/banking-cash-management/transfers', [BankingController::class, 'transfer'])->name('accounting.banking.transfer');
 Route::post('/banking-cash-management/transactions/{transaction}/reconcile', [BankingController::class, 'reconcile'])->name('accounting.banking.reconcile');
 
 

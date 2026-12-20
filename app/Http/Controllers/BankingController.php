@@ -126,6 +126,29 @@ class BankingController extends Controller
         return redirect()->route('accounting.bankingCashManagement')->with('success', 'Transaction added.');
     }
 
+    public function transfer(Request $request)
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        $data = $request->validate([
+            'from_account_id' => 'required|exists:bank_accounts,id|different:to_account_id',
+            'to_account_id' => 'required|exists:bank_accounts,id',
+            'amount' => 'required|numeric|min:0.01',
+            'occurred_at' => 'required|date',
+            'description' => 'nullable|string|max:255',
+            'reference' => 'nullable|string|max:100',
+        ]);
+
+        $from = BankAccount::where('school_id', $schoolId)->findOrFail($data['from_account_id']);
+        $to = BankAccount::where('school_id', $schoolId)->findOrFail($data['to_account_id']);
+        $this->ledger->transfer($schoolId, $from, $to, (float) $data['amount'], [
+            'occurred_at' => $data['occurred_at'],
+            'description' => $data['description'] ?: null,
+            'reference' => $data['reference'] ?: null,
+        ]);
+
+        return redirect()->route('accounting.bankingCashManagement')->with('success', 'Transfer posted.');
+    }
+
     public function reconcile(int $transaction)
     {
         $schoolId = $this->accountantContext->requireSchoolId();

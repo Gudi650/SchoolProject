@@ -6,6 +6,8 @@ use App\Models\BankAccount;
 use App\Models\BankAudit;
 use App\Models\BankTransaction;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BankingLedgerService
 {
@@ -31,7 +33,9 @@ class BankingLedgerService
             'source' => $meta['source'] ?? 'manual',
             'source_id' => $meta['source_id'] ?? null,
             'occurred_at' => $meta['occurred_at'] ?? now(),
-            'reconciled_at' => ! empty($meta['reference']) ? now() : null,
+            'reconciled_at' => array_key_exists('reconciled_at', $meta)
+                ? $meta['reconciled_at']
+                : (! empty($meta['reference']) ? now() : null),
             'created_by' => Auth::id(),
         ]);
 
@@ -104,5 +108,37 @@ class BankingLedgerService
             'source' => 'payroll',
             'occurred_at' => $occurredAt,
         ]);
+    }
+
+    public function transfer(int $schoolId, BankAccount $from, BankAccount $to, float $amount, array $meta = []): void
+    {
+        if ($from->id === $to->id) {
+            throw ValidationException::withMessages(['to_account_id' => 'Choose a different destination account.']);
+        }
+        if ($from->balance() + 0.009 < $amount) {
+            throw ValidationException::withMessages(['amount' => 'Insufficient balance on '.$from->name.'.']);
+        }
+
+        $occurredAt = $meta['occurred_at'] ?? now();
+        $ref = $meta['reference'] ?? ('TRF-'.now()->format('YmdHis'));
+
+        DB::transaction(function () use ($schoolId, $from, $to, $amount, $occurredAt, $ref, $meta) {
+            $out = $this->post($schoolId, $from, 'debit', $amount, [
+                'description' => $meta['description'] ?? ('Transfer to '.$to->name),
+                'reference' => $ref,
+                'source' => 'transfer',
+                'occurred_at' => $occurredAt,
+                'reconciled_at' => null,
+            ]);
+            $in = $this->post($schoolId, $to, 'credit', $amount, [
+                'description' => $meta['description'] ?? ('Transfer from '.$from->name),
+                'reference' => $ref,
+                'source' => 'transfer',
+                'source_id' => $out->id,
+                'occurred_at' => $occurredAt,
+                'reconciled_at' => null,
+            ]);
+            $out->update(['source_id' => $in->id]);
+        });
     }
 }

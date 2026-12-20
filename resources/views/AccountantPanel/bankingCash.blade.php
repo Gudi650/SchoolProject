@@ -2,6 +2,7 @@
   $fmt = fn ($n) => money_format_app($n);
   $mask = fn ($n) => $n ? '****'.substr(preg_replace('/\s+/', '', $n), -4) : '—';
 @endphp
+
 <x-Account-sidebar>
   <x-slot name="title">Banking And Cash Management</x-slot>
   <main class="p-6 bg-white">
@@ -13,6 +14,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <button type="button" onclick="document.getElementById('accountModal').classList.remove('hidden')" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 flex items-center gap-2">Add Account</button>
+          <button type="button" onclick="document.getElementById('transferModal').classList.remove('hidden')" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">Transfer</button>
           <button type="button" onclick="document.getElementById('txnModal').classList.remove('hidden')" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 flex items-center gap-2">
             <i data-lucide="plus" class="w-4 h-4"></i> Add Transaction
           </button>
@@ -182,6 +184,32 @@
       <input name="description" placeholder="Description" class="w-full border rounded-lg px-3 py-2">
       <input name="reference" placeholder="Reference" class="w-full border rounded-lg px-3 py-2">
       <div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById('txnModal').classList.add('hidden')" class="px-4 py-2 border rounded-lg text-sm">Cancel</button><button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Save</button></div>
+    </form>
+  </div>
+
+  <div id="transferModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-slate-900/40" onclick="this.parentElement.classList.add('hidden')"></div>
+    <form method="POST" action="{{ route('accounting.banking.transfer') }}" class="relative mx-auto mt-16 w-full max-w-md bg-white rounded-xl p-6 space-y-3">
+      @csrf
+      <h2 class="font-semibold text-lg">Transfer between accounts</h2>
+      <p class="text-xs text-slate-500">Debits the source and credits the destination in one post. Total cash+bank stays the same.</p>
+      <select name="from_account_id" required class="w-full border rounded-lg px-3 py-2">
+        <option value="">From</option>
+        @foreach($accounts as $a)
+          <option value="{{ $a->id }}">{{ $a->name }} ({{ ucfirst($a->kind) }}) · {{ $fmt($a->computed_balance) }}</option>
+        @endforeach
+      </select>
+      <select name="to_account_id" required class="w-full border rounded-lg px-3 py-2">
+        <option value="">To</option>
+        @foreach($accounts as $a)
+          <option value="{{ $a->id }}">{{ $a->name }} ({{ ucfirst($a->kind) }})</option>
+        @endforeach
+      </select>
+      <input name="amount" type="number" step="0.01" min="0.01" required placeholder="Amount" class="w-full border rounded-lg px-3 py-2">
+      <input name="occurred_at" type="datetime-local" required value="{{ now()->format('Y-m-d\TH:i') }}" class="w-full border rounded-lg px-3 py-2">
+      <input name="description" placeholder="Description (optional)" class="w-full border rounded-lg px-3 py-2">
+      <input name="reference" placeholder="Reference (optional)" class="w-full border rounded-lg px-3 py-2">
+      <div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById('transferModal').classList.add('hidden')" class="px-4 py-2 border rounded-lg text-sm">Cancel</button><button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Transfer</button></div>
     </form>
   </div>
 </x-Account-sidebar>
