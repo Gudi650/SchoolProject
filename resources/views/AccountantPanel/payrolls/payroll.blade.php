@@ -122,6 +122,7 @@
                     <th class="px-4 py-3 font-medium text-indigo-900">Deductions</th>
                     <th class="px-4 py-3 font-medium text-indigo-900">Net</th>
                     <th class="px-4 py-3 font-medium text-indigo-900">Status</th>
+                    <th class="px-4 py-3 font-medium text-indigo-900 text-center">View</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -134,6 +135,7 @@
                           'cancelled' => 'bg-slate-100 text-slate-700',
                           default => 'bg-indigo-100 text-indigo-700',
                       };
+                      $gross = (float) $run->base_salary + (float) $run->total_allowances;
                     @endphp
                     <tr class="hover:bg-indigo-50 transition-colors">
                       <td class="px-4 py-3">{{ $staffName($run->payrollConfiguration) }}</td>
@@ -143,10 +145,44 @@
                       <td class="px-4 py-3 text-red-600">{{ $fmt($run->total_deductions) }}</td>
                       <td class="px-4 py-3 font-semibold">{{ $fmt($run->net_salary) }}</td>
                       <td class="px-4 py-3"><span class="px-2 py-1 text-xs font-medium rounded-full {{ $badge }}">{{ ucfirst($status) }}</span></td>
+                      <td class="px-4 py-3 text-center">
+                        <button type="button" onclick="document.getElementById('run{{ $run->id }}').classList.toggle('hidden')" class="text-indigo-600 hover:text-indigo-900" title="View details">
+                          <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr id="run{{ $run->id }}" class="hidden bg-indigo-50/40">
+                      <td colspan="8" class="px-4 py-4">
+                        <div class="grid sm:grid-cols-3 gap-4 text-sm">
+                          <div class="bg-white border rounded-lg p-3 space-y-1">
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Earnings</p>
+                            <p>Basic <span class="font-medium float-right">{{ $fmt($run->base_salary) }}</span></p>
+                            <p>Allowances <span class="font-medium float-right">{{ $fmt($run->total_allowances) }}</span></p>
+                            <p class="text-xs text-slate-500">incl. extra {{ $fmt($run->other_allowances_total) }}</p>
+                            <p class="font-semibold pt-1 border-t">Gross <span class="float-right">{{ $fmt($gross) }}</span></p>
+                          </div>
+                          <div class="bg-white border rounded-lg p-3 space-y-1">
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Deductions</p>
+                            <p>PAYE <span class="font-medium float-right text-red-600">{{ $fmt($run->paye_amount) }}</span></p>
+                            <p>NSSF <span class="font-medium float-right text-red-600">{{ $fmt($run->nssf_amount) }}</span></p>
+                            <p>PSSSF <span class="font-medium float-right text-red-600">{{ $fmt($run->psssf_amount) }}</span></p>
+                            <p>Loans <span class="font-medium float-right text-red-600">{{ $fmt($run->loan_deductions_total) }}</span></p>
+                            <p>Other <span class="font-medium float-right text-red-600">{{ $fmt($run->other_deductions_total) }}</span></p>
+                            <p class="font-semibold pt-1 border-t">Total <span class="float-right text-red-600">{{ $fmt($run->total_deductions) }}</span></p>
+                          </div>
+                          <div class="bg-white border rounded-lg p-3 space-y-1">
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Summary</p>
+                            <p>Taxable <span class="font-medium float-right">{{ $fmt($run->taxable_income) }}</span></p>
+                            <p>Fringe (net) <span class="font-medium float-right">{{ $fmt($run->fringe_benefit_total) }}</span></p>
+                            <p class="font-semibold pt-1 border-t">Net pay <span class="float-right">{{ $fmt($run->net_salary) }}</span></p>
+                            <p class="text-xs text-slate-500 mt-2">{{ $run->processed_at?->format('Y-m-d H:i') ?: 'Not processed' }}</p>
+                          </div>
+                        </div>
+                      </td>
                     </tr>
                   @empty
                     <tr>
-                      <td colspan="7" class="px-4 py-8 text-center text-slate-500">No payroll runs yet. Configure staff, then process the current period.</td>
+                      <td colspan="8" class="px-4 py-8 text-center text-slate-500">No payroll runs yet. Configure staff, then process the current period.</td>
                     </tr>
                   @endforelse
                 </tbody>
