@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\BankAccount;
 use App\Models\LoanApplication;
 use App\Models\LoanType;
 use App\Models\PayrollConfigurations;
@@ -65,6 +66,13 @@ class LoanFlowFeatureTest extends TestCase
             'status' => 'active',
         ]);
 
+        $bank = BankAccount::create([
+            'school_id' => $school->id,
+            'name' => 'Main bank',
+            'kind' => 'bank',
+            'opening_balance' => 10000000,
+        ]);
+
         PayrollConfigurations::create([
             'school_id' => $school->id,
             'academic_year' => now(),
@@ -77,7 +85,7 @@ class LoanFlowFeatureTest extends TestCase
             'taxable_income' => 850000,
         ]);
 
-        return compact('school', 'accountant', 'borrower', 'teacher', 'loanType');
+        return compact('school', 'accountant', 'borrower', 'teacher', 'loanType', 'bank');
     }
 
     public function test_teacher_can_apply_for_loan_and_application_is_saved_as_pending(): void
@@ -185,7 +193,10 @@ class LoanFlowFeatureTest extends TestCase
         ]);
 
         $this->actingAs($data['accountant'])
-            ->post(route('accounting.loanDisburse', $loan->id))
+            ->post(route('accounting.loanDisburse', $loan->id), [
+                'payment_method' => 'bank',
+                'bank_account_id' => $data['bank']->id,
+            ])
             ->assertSessionHas('success');
 
         $this->assertDatabaseHas('loan_applications', [

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\BankAccount;
+use App\Models\BankTransaction;
 use App\Models\LoanApplication;
 use App\Models\LoanType;
 use App\Models\PayrollConfigurations;
@@ -77,6 +79,13 @@ class LoanDisbursementPayrollChangeTest extends TestCase
             'taxable_income' => 850000,
         ]);
 
+        $bank = BankAccount::create([
+            'school_id' => $school->id,
+            'name' => 'Main bank',
+            'kind' => 'bank',
+            'opening_balance' => 10000000,
+        ]);
+
         $loan = LoanApplication::create([
             'loan_reference' => 'LN-TEST-0001',
             'school_id' => $school->id,
@@ -96,7 +105,10 @@ class LoanDisbursementPayrollChangeTest extends TestCase
         ]);
 
         $this->actingAs($accountant)
-            ->post(route('accounting.loanDisburse', $loan->id))
+            ->post(route('accounting.loanDisburse', $loan->id), [
+                'payment_method' => 'bank',
+                'bank_account_id' => $bank->id,
+            ])
             ->assertSessionHas('success');
 
         $this->assertDatabaseHas('loan_applications', [
@@ -115,5 +127,13 @@ class LoanDisbursementPayrollChangeTest extends TestCase
             'fringe_benefit_effect' => 'allowance',
             'status' => 'active',
         ]);
+
+        $this->assertDatabaseHas('bank_transactions', [
+            'source' => 'loan_disbursement',
+            'source_id' => $loan->id,
+            'type' => 'debit',
+            'amount' => 1200000,
+        ]);
+        $this->assertEquals(1, BankTransaction::where('source', 'loan_disbursement')->count());
     }
 }

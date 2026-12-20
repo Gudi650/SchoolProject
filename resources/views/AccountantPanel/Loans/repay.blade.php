@@ -1,4 +1,5 @@
 @php $fmt = fn ($n) => money_format_app($n); $open = in_array($loan->status, ['disbursed', 'active'], true) && $loan->remaining() > 0.009; @endphp
+
 <x-Account-sidebar>
   <x-slot name="title">Loan {{ $loan->loan_reference }}</x-slot>
   <main class="p-4 sm:p-6 bg-slate-50 min-h-screen">
@@ -73,6 +74,7 @@
             </div>
             <button class="w-full py-2.5 bg-indigo-600 text-white rounded-lg">Save payment</button>
           </form>
+
           <script>
             const methodEl = document.getElementById('fee_method');
             const wrap = document.getElementById('fee_account_wrap');
@@ -100,6 +102,7 @@
             methodEl.addEventListener('change', filterAccounts);
             filterAccounts();
           </script>
+
         @else
           <p class="text-sm text-slate-600">This loan is {{ $loan->status }}. No further cash payment needed.</p>
         @endif

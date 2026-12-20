@@ -40,6 +40,8 @@ class LoanApplication extends Model
         'rejected_at',
         'disbursed_at',
         'disbursed_by',
+        'disbursement_method',
+        'disbursement_account_id',
         'repayment_start_date',
         'total_paid'
     ];
@@ -87,6 +89,11 @@ class LoanApplication extends Model
     public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function disbursementAccount(): BelongsTo
+    {
+        return $this->belongsTo(BankAccount::class, 'disbursement_account_id');
     }
 
     public function remaining(): float

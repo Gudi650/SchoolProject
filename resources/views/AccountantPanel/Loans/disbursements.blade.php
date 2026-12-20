@@ -88,13 +88,10 @@
 														<span class="js-toggle-label">View</span>
 												</button>
 
-												<form method="POST" action="{{ route('accounting.loanDisburse', $loan->id) }}">
-													@csrf
-													<button type="submit" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-cyan-200 text-cyan-700 bg-cyan-50 hover:bg-cyan-100 text-xs font-medium">
-														<i data-lucide="hand-coins" class="w-4 h-4"></i>
-														Disburse
-													</button>
-												</form>
+												<button type="button" class="js-open-disburse inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-cyan-200 text-cyan-700 bg-cyan-50 hover:bg-cyan-100 text-xs font-medium" data-action="{{ route('accounting.loanDisburse', $loan->id) }}" data-ref="{{ $loan->loan_reference }}">
+													<i data-lucide="hand-coins" class="w-4 h-4"></i>
+													Disburse
+												</button>
                                                 
 											</div>
 
@@ -184,7 +181,7 @@
 										<td class="px-4 py-3">{{ $loan->loan_reference }}</td>
 										<td class="px-4 py-3">{{ $loan->user->fname ?? 'N/A' }} {{ $loan->user->lname ?? '' }}</td>
 										<td class="px-4 py-3 font-semibold text-slate-900">{{ money_format_app($loan->amount, 0) }}</td>
-										<td class="px-4 py-3">Bank Transfer</td>
+										<td class="px-4 py-3">{{ $loan->disbursement_method ? ucfirst($loan->disbursement_method) : '—' }}{{ $loan->disbursementAccount ? ' · '.$loan->disbursementAccount->name : '' }}</td>
 										<td class="px-4 py-3">{{ $loan->loan_reference }}</td>
 										<td class="px-4 py-3">{{ optional($loan->disbursed_at)->format('Y-m-d') ?? '-' }}</td>
 										<td class="px-4 py-3">
@@ -263,6 +260,38 @@
 				</div>
 			</div>
 		</div>
+		<div id="disburseModal" class="fixed inset-0 bg-black/40 z-50 hidden items-center justify-center p-4">
+			<form id="disburseForm" method="POST" class="bg-white rounded-xl p-6 w-full max-w-md space-y-3">
+				@csrf
+				<h3 class="font-semibold">Disburse <span id="disburseRef"></span></h3>
+				<p class="text-xs text-slate-500">Money leaves the selected school account.</p>
+				<div>
+					<label class="block text-sm mb-1">Method</label>
+					<select name="payment_method" id="fee_method" required class="w-full border rounded-lg px-3 py-2">
+						<option value="">Select</option>
+						@foreach(['cash','mobile','bank'] as $m)<option value="{{ $m }}">{{ ucfirst($m) }}</option>@endforeach
+					</select>
+				</div>
+				<div id="fee_account_wrap" class="hidden">
+					<label class="block text-sm mb-1" id="fee_account_label">Account</label>
+					<select name="bank_account_id" id="fee_account" required class="w-full border rounded-lg px-3 py-2">
+						<option value="">Select account</option>
+						@foreach($accounts ?? [] as $a)
+							<option value="{{ $a->id }}" data-kind="{{ $a->kind }}">{{ $a->name }} ({{ ucfirst($a->kind) }})</option>
+						@endforeach
+					</select>
+					<p id="fee_account_empty" class="hidden text-xs text-amber-700 mt-1">No matching account. Add one under Banking first.</p>
+				</div>
+				<div>
+					<label class="block text-sm mb-1">Reference (optional)</label>
+					<input name="reference" class="w-full border rounded-lg px-3 py-2">
+				</div>
+				<div class="flex justify-end gap-2">
+					<button type="button" id="disburseCancel" class="px-3 py-2 border rounded-lg">Cancel</button>
+					<button class="px-3 py-2 bg-indigo-600 text-white rounded-lg">Confirm disbursement</button>
+				</div>
+			</form>
+		</div>
 	</main>
 	<script>
 		document.addEventListener('DOMContentLoaded', function () {
@@ -272,6 +301,44 @@
 					alertBox.remove();
 				}, 4000);
 			}
+
+			const modal = document.getElementById('disburseModal');
+			const form = document.getElementById('disburseForm');
+			document.querySelectorAll('.js-open-disburse').forEach(function (btn) {
+				btn.addEventListener('click', function () {
+					form.action = btn.dataset.action;
+					document.getElementById('disburseRef').textContent = btn.dataset.ref || '';
+					modal.classList.remove('hidden');
+					modal.classList.add('flex');
+				});
+			});
+			document.getElementById('disburseCancel')?.addEventListener('click', function () {
+				modal.classList.add('hidden');
+				modal.classList.remove('flex');
+			});
+			const methodEl = document.getElementById('fee_method');
+			const wrap = document.getElementById('fee_account_wrap');
+			const accountEl = document.getElementById('fee_account');
+			const emptyEl = document.getElementById('fee_account_empty');
+			const labelEl = document.getElementById('fee_account_label');
+			function kindFor(m) { return m === 'cash' ? 'cash' : 'bank'; }
+			function filterAccounts() {
+				const m = methodEl.value;
+				wrap.classList.toggle('hidden', !m);
+				if (!m) { accountEl.value = ''; return; }
+				const kind = kindFor(m);
+				labelEl.textContent = kind === 'cash' ? 'Cash account' : 'Bank account';
+				let visible = 0;
+				[...accountEl.options].forEach((opt, i) => {
+					if (i === 0) return;
+					const show = opt.dataset.kind === kind;
+					opt.hidden = !show; opt.disabled = !show;
+					if (show) visible++;
+				});
+				if (accountEl.selectedOptions[0]?.hidden) accountEl.value = '';
+				emptyEl.classList.toggle('hidden', visible > 0);
+			}
+			methodEl?.addEventListener('change', filterAccounts);
 
 			document.querySelectorAll('.js-loan-view-toggle').forEach(function (button) {
 				button.addEventListener('click', function () {

@@ -364,7 +364,7 @@ class LoanApplicationController extends Controller
 
 
         // Fetch recently disbursed loans (disbursed and active)
-        $recentDisbursements = LoanApplication::with(['user', 'loanType'])
+        $recentDisbursements = LoanApplication::with(['user', 'loanType', 'disbursementAccount'])
             ->where('school_id', $schoolId)
             ->whereIn('status', ['disbursed', 'active', 'completed'])
             ->latest('disbursed_at')
@@ -383,17 +383,20 @@ class LoanApplicationController extends Controller
                 return $loan->disbursed_at && $loan->disbursed_at->isToday();
             })->sum('amount');
 
+        $accounts = BankAccount::where('school_id', $schoolId)->orderBy('kind')->orderBy('name')->get();
+
         return view('AccountantPanel.Loans.disbursements', [
             'approvedLoans' => $approvedLoans,
             'recentDisbursements' => $recentDisbursements,
             'approvedQueue' => $approvedQueue,
             'disbursedToday' => $disbursedToday,
             'disbursedTodayAmount' => $disbursedTodayAmount,
+            'accounts' => $accounts,
         ]);
     }
 
     // Function to disburse an approved loan and create payroll change entry
-    public function moveToDisbursed($loanId)
+    public function moveToDisbursed(Request $request, $loanId)
     {
         $user = Auth::user();
         $schoolId = $this->teacherContext->resolveSchoolId($user);
@@ -413,6 +416,20 @@ class LoanApplicationController extends Controller
 
         if ($loan->status !== 'approved') {
             return back()->with('error', 'Only approved loans can be disbursed.');
+        }
+
+        $validated = $request->validate([
+            'payment_method' => 'required|in:cash,mobile,bank',
+            'bank_account_id' => 'required|exists:bank_accounts,id',
+            'reference' => 'nullable|string|max:100',
+        ]);
+        $kind = $this->ledger->kindForMethod($validated['payment_method']);
+        $account = BankAccount::where('school_id', $schoolId)
+            ->where('kind', $kind)
+            ->where('id', $validated['bank_account_id'])
+            ->first();
+        if (! $account) {
+            return back()->withErrors(['bank_account_id' => 'Select an account that matches this payment method.']);
         }
 
         $teacher = $loan->user?->teachers()->where('school_id', $schoolId)->latest('id')->first();
@@ -444,6 +461,7 @@ class LoanApplicationController extends Controller
 
         $remainingBalance = max(0, round((float) ($loan->total_repayment ?? 0) - (float) ($loan->total_paid ?? 0), 2));
 
+        DB::transaction(function () use ($loan, $schoolId, $payrollConfig, $remainingBalance, $fringeBenefitAmount, $fringeBenefitEffect, $user, $account, $validated) {
         PayrollChange::updateOrCreate(
             [
                 'loan_application_id' => $loan->id,
@@ -477,9 +495,20 @@ class LoanApplicationController extends Controller
         $loan->status = 'disbursed';
         $loan->disbursed_at = now();
         $loan->disbursed_by = $user?->id;
+        $loan->disbursement_method = $validated['payment_method'];
+        $loan->disbursement_account_id = $account->id;
         $loan->save();
 
-        return back()->with('success', 'Loan disbursed and payroll change created successfully.');
+        $this->ledger->post($schoolId, $account, 'debit', (float) $loan->amount, [
+            'description' => 'Loan disbursement '.$loan->loan_reference,
+            'reference' => $validated['reference'] ?? $loan->loan_reference,
+            'source' => 'loan_disbursement',
+            'source_id' => $loan->id,
+            'occurred_at' => now(),
+        ]);
+        });
+
+        return back()->with('success', 'Loan disbursed, payroll change created, and bank/cash updated.');
     }
 
     public function accountantRepayments()
