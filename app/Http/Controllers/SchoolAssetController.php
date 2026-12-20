@@ -2,15 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BankAccount;
 use App\Models\SchoolAsset;
 use App\Services\AccountantContextService;
+use App\Services\BankingLedgerService;
+use App\Services\GlService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class SchoolAssetController extends Controller
 {
-    public function __construct(private AccountantContextService $accountantContext)
-    {
+    public function __construct(
+        private AccountantContextService $accountantContext,
+        private BankingLedgerService $ledger,
+        private GlService $gl,
+    ) {
     }
 
     public function index()
@@ -24,15 +32,42 @@ class SchoolAssetController extends Controller
             'value' => SchoolAsset::inUseNet($schoolId),
         ];
 
-        return view('AccountantPanel.assets.index', compact('assets', 'stats'));
+        $accounts = BankAccount::where('school_id', $schoolId)->orderBy('kind')->orderBy('name')->get();
+
+        return view('AccountantPanel.assets.index', compact('assets', 'stats', 'accounts'));
     }
 
     public function store(Request $request)
     {
         $schoolId = $this->accountantContext->requireSchoolId();
-        SchoolAsset::create([...$this->validated($request), 'school_id' => $schoolId, 'created_by' => Auth::id(), 'updated_by' => Auth::id()]);
+        $fund = $request->validate([
+            'fund' => 'required|in:paid,owned',
+            'bank_account_id' => 'required_if:fund,paid|nullable|exists:bank_accounts,id',
+        ]);
+        $row = null;
+        DB::transaction(function () use ($request, $schoolId, $fund, &$row) {
+            $row = SchoolAsset::create([...$this->validated($request), 'school_id' => $schoolId, 'created_by' => Auth::id(), 'updated_by' => Auth::id()]);
+            $amt = (float) $row->cost;
+            if ($amt < 0.01) {
+                return;
+            }
+            if ($fund['fund'] === 'owned') {
+                $this->gl->capitalizeOwned($row);
+                return;
+            }
+            $account = BankAccount::where('school_id', $schoolId)->findOrFail($fund['bank_account_id']);
+            if ($account->balance() + 0.009 < $amt) {
+                throw ValidationException::withMessages(['bank_account_id' => 'Insufficient balance on '.$account->name.'.']);
+            }
+            $this->ledger->post($schoolId, $account, 'debit', $amt, [
+                'description' => 'Asset '.$row->name,
+                'source' => 'asset_purchase',
+                'source_id' => $row->id,
+                'occurred_at' => $row->acquired_at,
+            ]);
+        });
 
-        return back()->with('success', 'Asset saved.');
+        return back()->with('success', 'Asset saved and posted to the ledger.');
     }
 
     public function update(Request $request, int $id)

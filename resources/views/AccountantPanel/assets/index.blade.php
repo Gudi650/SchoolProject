@@ -8,7 +8,7 @@
     <div class="mb-6 rounded-lg border border-indigo-100 bg-indigo-50 px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div>
         <h1 class="text-xl font-bold text-slate-900">School assets</h1>
-        <p class="text-sm text-slate-700">Straight-line book value (cost less depreciation to salvage)</p>
+        <p class="text-sm text-slate-700">New assets post to 1500 Fixed assets (paid from bank/cash, or opening equity)</p>
       </div>
       <button type="button" onclick="openAsset()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Add asset</button>
     </div>
@@ -74,6 +74,22 @@
           <label for="a_acquired" class="block text-xs font-medium text-slate-600 mb-1">Date bought</label>
           <input type="date" name="acquired_at" id="a_acquired" required class="w-full border rounded-lg px-3 py-2">
         </div>
+        <div id="a_fund_wrap">
+          <label class="block text-xs font-medium text-slate-600 mb-1">How it is funded</label>
+          <select name="fund" id="a_fund" class="w-full border rounded-lg px-3 py-2" onchange="document.getElementById('a_bank_wrap').classList.toggle('hidden', this.value!=='paid')">
+            <option value="paid">Paid from bank / cash</option>
+            <option value="owned">Already owned (opening equity)</option>
+          </select>
+          <div id="a_bank_wrap" class="mt-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Pay from</label>
+            <select name="bank_account_id" id="a_bank" class="w-full border rounded-lg px-3 py-2">
+              <option value="">Select account</option>
+              @foreach($accounts ?? [] as $acc)
+                <option value="{{ $acc->id }}">{{ $acc->name }} ({{ ucfirst($acc->kind) }})</option>
+              @endforeach
+            </select>
+          </div>
+        </div>
         <div>
           <label for="a_location" class="block text-xs font-medium text-slate-600 mb-1">Where it is (optional)</label>
           <input name="location" id="a_location" placeholder="e.g. Library, Block B" class="w-full border rounded-lg px-3 py-2">
@@ -111,6 +127,9 @@
         document.getElementById('a_location').value = row?.location || '';
         document.getElementById('a_notes').value = row?.notes || '';
         document.getElementById('a_status').value = row?.status || 'in_use';
+        document.getElementById('a_fund_wrap').classList.toggle('hidden', !!row);
+        document.getElementById('a_fund').required = !row;
+        document.getElementById('a_bank').required = false;
         m.classList.remove('hidden'); m.classList.add('flex');
       }
     </script>

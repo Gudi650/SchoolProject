@@ -25,6 +25,7 @@ class GlService
         'transfer' => '1999',
         'manual' => '9999',
         'opening' => '3000',
+        'asset_purchase' => '1500',
     ];
 
     public function assertOpen(int $schoolId, $date): void
@@ -65,6 +66,21 @@ class GlService
             ? [[$cash, $amt, 0], [$other, 0, $amt]]
             : [[$other, $amt, 0], [$cash, 0, $amt]];
         $this->write($txn->school_id, $txn->occurred_at, $txn->description, 'bank_transaction', $txn->id, $lines, $lock);
+    }
+
+    public function capitalizeOwned(\App\Models\SchoolAsset $asset): void
+    {
+        $amt = (float) $asset->cost;
+        if ($amt < 0.01) {
+            return;
+        }
+        if (GlJournal::where('source', 'asset_opening')->where('source_id', $asset->id)->exists()) {
+            return;
+        }
+        $this->write($asset->school_id, $asset->acquired_at, 'Opening asset '.$asset->name, 'asset_opening', $asset->id, [
+            ['1500', $amt, 0],
+            ['3000', 0, $amt],
+        ], true);
     }
 
     public function opening(BankAccount $account, bool $lock = true): void
