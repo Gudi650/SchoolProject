@@ -58,7 +58,26 @@ class GlService
         if ($p->isClosed()) {
             throw ValidationException::withMessages(['period' => 'Already closed.']);
         }
+        $monthStart = Carbon::create($year, $month, 1)->startOfMonth();
+        $due = $this->pendingDepreciationCount($schoolId, $monthStart);
+        if ($due > 0) {
+            throw ValidationException::withMessages([
+                'period' => 'Post depreciation first ('.$due.' asset(s) still due for '.$monthStart->format('M Y').').',
+            ]);
+        }
         $p->update(['closed_at' => now(), 'closed_by' => Auth::id()]);
+    }
+
+    public function pendingDepreciationCount(int $schoolId, Carbon $month): int
+    {
+        $n = 0;
+        foreach (SchoolAsset::where('school_id', $schoolId)->where('status', 'in_use')->get() as $asset) {
+            if ($this->monthlyDepAmount($asset, $month) >= 0.01) {
+                $n++;
+            }
+        }
+
+        return $n;
     }
 
     public function accrueStatutory(PayrollRun $run, bool $lock = true): void
@@ -142,22 +161,7 @@ class GlService
         $this->assertOpen($schoolId, $end);
         $n = 0;
         foreach (SchoolAsset::where('school_id', $schoolId)->where('status', 'in_use')->get() as $asset) {
-            if (! $asset->isCapitalized()) {
-                continue;
-            }
-            if ($asset->acquired_at && $asset->acquired_at->gt($end)) {
-                continue;
-            }
-            if (GlJournal::where('school_id', $schoolId)->where('source', 'depreciation')->where('source_id', $asset->id)
-                ->whereYear('posted_on', $month->year)->whereMonth('posted_on', $month->month)->exists()) {
-                continue;
-            }
-            $cost = (float) $asset->cost;
-            $salvage = min($cost, max(0, (float) $asset->salvage));
-            $life = max(1, (int) $asset->useful_life_years);
-            $slice = round(($cost - $salvage) / $life / 12, 2);
-            $left = round(($cost - $salvage) - $asset->accumDep(), 2);
-            $amt = min($slice, max(0, $left));
+            $amt = $this->monthlyDepAmount($asset, $month);
             if ($amt < 0.01) {
                 continue;
             }
@@ -169,6 +173,28 @@ class GlService
         }
 
         return $n;
+    }
+
+    private function monthlyDepAmount(SchoolAsset $asset, Carbon $month): float
+    {
+        $end = $month->copy()->endOfMonth();
+        if (! $asset->isCapitalized()) {
+            return 0;
+        }
+        if ($asset->acquired_at && $asset->acquired_at->gt($end)) {
+            return 0;
+        }
+        if (GlJournal::where('school_id', $asset->school_id)->where('source', 'depreciation')->where('source_id', $asset->id)
+            ->whereYear('posted_on', $month->year)->whereMonth('posted_on', $month->month)->exists()) {
+            return 0;
+        }
+        $cost = (float) $asset->cost;
+        $salvage = min($cost, max(0, (float) $asset->salvage));
+        $life = max(1, (int) $asset->useful_life_years);
+        $slice = round(($cost - $salvage) / $life / 12, 2);
+        $left = round(($cost - $salvage) - $asset->accumDep(), 2);
+
+        return min($slice, max(0, $left));
     }
 
     public function disposeAsset(SchoolAsset $asset, $date): void
