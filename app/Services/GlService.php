@@ -28,6 +28,7 @@ class GlService
         'opening' => '3000',
         'asset_purchase' => '1500',
         'asset_disposal' => '6100',
+        'other_income' => '4020',
     ];
 
     public function assertOpen(int $schoolId, $date): void
@@ -188,12 +189,13 @@ class GlService
 
         $fees = $net('4000', true)[1] - $net('4000', true)[0];
         $invoiceOther = $net('4010', true)[1] - $net('4010', true)[0];
+        $otherIncome = $net('4020', true)[1] - $net('4020', true)[0];
         $disposalGain = $net('6100', true)[1] - $net('6100', true)[0];
         $payroll = $net('5100', true)[0] - $net('5100', true)[1];
         $expensesPaid = $net('5000', true)[0] - $net('5000', true)[1];
         $depreciation = $net('5200', true)[0] - $net('5200', true)[1];
         $loansOut = $net('1200', true)[0];
-        $income = $fees + $invoiceOther + $disposalGain;
+        $income = $fees + $invoiceOther + $otherIncome + $disposalGain;
         $expensesAll = $expensesPaid + $depreciation;
         $out = $expensesPaid + $payroll;
         $surplus = $income - $expensesAll - $payroll;
@@ -253,6 +255,7 @@ class GlService
         return [
             'fees' => $fees,
             'invoiceOther' => $invoiceOther,
+            'otherIncome' => $otherIncome,
             'disposalGain' => $disposalGain,
             'income' => $income,
             'payroll' => $payroll,
@@ -291,7 +294,7 @@ class GlService
                 ->whereHas('journal', fn ($j) => $j->where('school_id', $schoolId)->whereBetween('posted_on', [$start->toDateString(), $end->toDateString()]))
                 ->sum($col);
         };
-        $in = $sum('4000', 'credit') + $sum('4010', 'credit');
+        $in = $sum('4000', 'credit') + $sum('4010', 'credit') + $sum('4020', 'credit');
         $out = $sum('5000', 'debit') + $sum('5100', 'debit');
 
         return [$in, $out];

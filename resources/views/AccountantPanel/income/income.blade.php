@@ -29,9 +29,15 @@
             <i data-lucide="file-text" class="w-4 h-4"></i>
             Invoices
           </a>
+          <button type="button" onclick="document.getElementById('otherIncomeModal').classList.remove('hidden')" class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors flex items-center gap-2 shadow-sm w-full sm:w-auto justify-center">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Other income
+          </button>
         </div>
       </div>
     </div>
+    @if(session('success'))<div class="mb-4 p-3 rounded-lg bg-green-50 text-green-800 text-sm">{{ session('success') }}</div>@endif
+    @if($errors->any())<div class="mb-4 p-3 rounded-lg bg-red-50 text-red-800 text-sm">{{ $errors->first() }}</div>@endif
 
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-6">
       <div class="bg-white rounded-xl p-4 border border-indigo-100 shadow-sm">
@@ -344,4 +350,30 @@
       </div>
     </div>
   </main>
+  <div id="otherIncomeModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-slate-900/40" onclick="this.parentElement.classList.add('hidden')"></div>
+    <form method="POST" action="{{ route('accounting.income.other') }}" class="relative mx-auto mt-16 w-full max-w-md bg-white rounded-xl p-6 space-y-3">
+      @csrf
+      <h2 class="font-semibold text-lg">Record other income</h2>
+      <p class="text-xs text-slate-500">Donation, grant, or other gift. Posts to 4020 — not an invoice.</p>
+      <select name="kind" required class="w-full border rounded-lg px-3 py-2">
+        <option value="donation">Donation</option>
+        <option value="grant">Grant</option>
+        <option value="other">Other</option>
+      </select>
+      <input name="amount" type="number" step="0.01" min="0.01" required placeholder="Amount" class="w-full border rounded-lg px-3 py-2">
+      <select name="bank_account_id" required class="w-full border rounded-lg px-3 py-2">
+        <option value="">Bank / cash</option>
+        @foreach($accounts ?? [] as $a)
+          <option value="{{ $a->id }}">{{ $a->name }} ({{ ucfirst($a->kind) }})</option>
+        @endforeach
+      </select>
+      <input name="occurred_at" type="datetime-local" required value="{{ now()->format('Y-m-d\TH:i') }}" class="w-full border rounded-lg px-3 py-2">
+      <input name="notes" placeholder="Note (optional)" class="w-full border rounded-lg px-3 py-2">
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('otherIncomeModal').classList.add('hidden')" class="px-4 py-2 border rounded-lg text-sm">Cancel</button>
+        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Save</button>
+      </div>
+    </form>
+  </div>
 </x-Account-sidebar>

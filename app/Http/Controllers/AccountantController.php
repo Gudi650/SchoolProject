@@ -18,13 +18,17 @@ use App\Models\Invoice;
 use App\Models\BudgetAudit;
 use App\Models\studentEnrollDetails;
 use App\Services\AccountantContextService;
+use App\Services\BankingLedgerService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 class AccountantController extends Controller
 {
-    public function __construct(private AccountantContextService $accountantContext)
-    {
+    public function __construct(
+        private AccountantContextService $accountantContext,
+        private BankingLedgerService $ledger,
+    ) {
+    
     }
 
     public function dashboard()
@@ -563,14 +567,49 @@ class AccountantController extends Controller
                 ];
             })
             : collect();
-        $recent = $recentFees->concat($recentInv)->sortByDesc('paid_at')->take(8)->values();
+        $recentOther = $schoolId
+            ? BankTransaction::where('school_id', $schoolId)->where('source', 'other_income')->where('type', 'credit')->latest('occurred_at')->limit(8)->get()->map(fn ($t) => (object) [
+                'id' => 'O'.$t->id,
+                'paid_at' => $t->occurred_at,
+                'party' => $t->description ?: 'Other income',
+                'category' => 'Other',
+                'amount' => $t->amount,
+                'mode' => $t->reference ?: 'cash/bank',
+                'url' => route('accounting.incomeManagement'),
+            ])
+            : collect();
+        $recent = $recentFees->concat($recentInv)->concat($recentOther)->sortByDesc('paid_at')->take(8)->values();
+        $accounts = $schoolId
+            ? BankAccount::where('school_id', $schoolId)->orderBy('kind')->orderBy('name')->get()
+            : collect();
 
         $lowUnits = $units->where('efficiency', '<', 80)->count();
 
         return view('AccountantPanel.income.income', compact(
             'schoolId', 'ytd', 'mtd', 'feeParts', 'feeConfigured', 'students', 'paidStudents',
             'pendingEnroll', 'matched', 'unmatched', 'pendingAmt', 'efficiency', 'reconPct',
-            'trend', 'trendMax', 'units', 'recent', 'lowUnits', 'payCount', 'feesYtd', 'invoiceYtd'
+            'trend', 'trendMax', 'units', 'recent', 'lowUnits', 'payCount', 'feesYtd', 'invoiceYtd', 'accounts'
         ));
+    }
+
+    public function storeOtherIncome(Request $request)
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        $data = $request->validate([
+            'kind' => 'required|in:donation,grant,other',
+            'amount' => 'required|numeric|min:0.01',
+            'bank_account_id' => 'required|exists:bank_accounts,id',
+            'occurred_at' => 'required|date',
+            'notes' => 'nullable|string|max:255',
+        ]);
+        $account = BankAccount::where('school_id', $schoolId)->findOrFail($data['bank_account_id']);
+        $label = ucfirst($data['kind']);
+        $this->ledger->post($schoolId, $account, 'credit', (float) $data['amount'], [
+            'description' => trim($label.($data['notes'] ? ': '.$data['notes'] : '')),
+            'source' => 'other_income',
+            'occurred_at' => $data['occurred_at'],
+        ]);
+
+        return back()->with('success', $label.' recorded.');
     }
 }
