@@ -18,6 +18,7 @@ use App\Models\Invoice;
 use App\Models\BudgetAudit;
 use App\Models\studentEnrollDetails;
 use App\Services\AccountantContextService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 class AccountantController extends Controller
@@ -308,6 +309,25 @@ class AccountantController extends Controller
         $needsCash = $configs->contains(fn ($c) => ($c->payment_method ?? '') === 'cash');
 
         return view('AccountantPanel.payrolls.payroll', compact('schoolId', 'configs', 'runs', 'stats', 'accounts', 'needsBank', 'needsCash'));
+    }
+
+    public function payrollPayslip(int $id)
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        $run = PayrollRun::with(['payrollConfiguration.employee', 'payrollConfiguration.teachers'])
+            ->where('school_id', $schoolId)
+            ->findOrFail($id);
+        abort_unless(in_array($run->status, ['processed', 'paid'], true), 403, 'Process payroll first.');
+        $school = School::find($schoolId);
+        $cfg = $run->payrollConfiguration;
+        $staff = $cfg?->employee?->full_name
+            ?? trim(($cfg?->teachers?->fname ?? '').' '.($cfg?->teachers?->lname ?? ''))
+            ?: 'Staff';
+        $gross = (float) $run->base_salary + (float) $run->total_allowances;
+        $file = 'payslip-'.$run->id.'-'.str_replace(' ', '-', strtolower($run->pay_period_label ?: 'period')).'.pdf';
+
+        return Pdf::loadView('AccountantPanel.payrolls.payslip', compact('run', 'school', 'staff', 'gross'))
+            ->download($file);
     }
 
     public function loansHub()

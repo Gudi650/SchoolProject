@@ -146,9 +146,16 @@
                       <td class="px-4 py-3 font-semibold">{{ $fmt($run->net_salary) }}</td>
                       <td class="px-4 py-3"><span class="px-2 py-1 text-xs font-medium rounded-full {{ $badge }}">{{ ucfirst($status) }}</span></td>
                       <td class="px-4 py-3 text-center">
-                        <button type="button" onclick="document.getElementById('run{{ $run->id }}').classList.toggle('hidden')" class="text-indigo-600 hover:text-indigo-900" title="View details">
-                          <i data-lucide="eye" class="w-4 h-4"></i>
-                        </button>
+                        <div class="inline-flex items-center justify-center gap-1">
+                          <button type="button" onclick="document.getElementById('run{{ $run->id }}').classList.toggle('hidden')" class="p-1.5 rounded-md text-indigo-600 hover:bg-indigo-50" title="View details">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                          </button>
+                          @if(in_array($status, ['processed', 'paid'], true))
+                            <a href="{{ route('accounting.payrollPayslip', $run->id) }}" class="p-1.5 rounded-md text-indigo-600 hover:bg-indigo-50 inline-flex" title="Download payslip">
+                              <i data-lucide="download" class="w-4 h-4"></i>
+                            </a>
+                          @endif
+                        </div>
                       </td>
                     </tr>
                     <tr id="run{{ $run->id }}" class="hidden bg-indigo-50/40">
