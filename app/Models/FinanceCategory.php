@@ -23,6 +23,7 @@ class FinanceCategory extends Model
     public static function namesFor(int $schoolId)
     {
         return static::where('school_id', $schoolId)->orderBy('name')->pluck('name')
+            ->merge(['Payroll'])
             ->merge(Vendor::where('school_id', $schoolId)->whereNotNull('category')->pluck('category'))
             ->merge(Expense::where('school_id', $schoolId)->pluck('category'))
             ->map(fn ($n) => trim((string) $n))

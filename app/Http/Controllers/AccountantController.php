@@ -433,24 +433,27 @@ class AccountantController extends Controller
                 ->pluck('total', 'cat');
             $payrollSpent = (float) PayrollRun::where('school_id', $schoolId)
                 ->whereIn('status', ['processed', 'paid'])
-                ->whereDate('pay_period_start', '>=', $from)
-                ->whereDate('pay_period_end', '<=', $to)
-                ->sum('net_salary');
+                ->whereDate('pay_period_start', '<=', $to)
+                ->whereDate('pay_period_end', '>=', $from)
+                ->selectRaw('COALESCE(SUM(base_salary + total_allowances), 0) as gross')
+                ->value('gross');
         }
 
-        $salaryKeys = ['salaries', 'salary', 'payroll', 'wages'];
+        $salaryKeys = ['payroll', 'salary', 'salaries', 'wages'];
         $spent = 0.0;
+        $categoryVariance = collect();
         if ($latest) {
             foreach ($latest->categories->groupBy(fn ($l) => strtolower(trim((string) $l->expense_type))) as $key => $lines) {
-                $raw = (float) ($spentByCategory[$key] ?? 0);
-                if (in_array($key, $salaryKeys, true)) {
-                    $raw += $payrollSpent;
-                }
-                $allocSum = (float) $lines->sum('amount');
-                foreach ($lines as $line) {
-                    $line->spent = $allocSum > 0 ? $raw * ((float) $line->amount / $allocSum) : 0;
-                    $line->remaining = (float) $line->amount - $line->spent;
-                }
+                $isPayroll = in_array($key, $salaryKeys, true);
+                $raw = $isPayroll ? $payrollSpent : (float) ($spentByCategory[$key] ?? 0);
+                $plan = (float) $lines->sum('amount');
+                $categoryVariance->push([
+                    'name' => $lines->first()->expense_type,
+                    'plan' => $plan,
+                    'spent' => $raw,
+                    'remaining' => $plan - $raw,
+                    'payroll' => $isPayroll,
+                ]);
                 $spent += $raw;
             }
         }
@@ -460,16 +463,10 @@ class AccountantController extends Controller
                 ->groupBy(fn ($category) => $category->department_id ?: 0)
                 ->map(function ($rows) use ($total) {
                     $amount = (float) $rows->sum('amount');
-                    $deptSpent = (float) $rows->sum(fn ($r) => (float) ($r->spent ?? 0));
-                    $usedPct = $amount > 0 ? round(($deptSpent / $amount) * 100, 1) : ($deptSpent > 0 ? 100 : 0);
 
                     return [
                         'name' => $rows->first()->department->department_name ?? 'Unassigned',
                         'allocated' => $amount,
-                        'spent' => $deptSpent,
-                        'remaining' => $amount - $deptSpent,
-                        'overspend' => max(0, $deptSpent - $amount),
-                        'usedPct' => $usedPct,
                         'lines' => $rows->count(),
                         'share' => $total > 0 ? min(100, round(($amount / $total) * 100, 1)) : 0,
                     ];
@@ -493,7 +490,7 @@ class AccountantController extends Controller
             ? BudgetAudit::with('user')->where('school_id', $schoolId)->latest('created_at')->limit(20)->get()
             : collect();
 
-        return view('AccountantPanel.budget', compact('schoolId', 'budgets', 'latest', 'departmentTotals', 'stats', 'audits'));
+        return view('AccountantPanel.budget', compact('schoolId', 'budgets', 'latest', 'departmentTotals', 'categoryVariance', 'stats', 'audits'));
     }
 
     public function enrollmentIncome()

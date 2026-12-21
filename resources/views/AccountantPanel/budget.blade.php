@@ -47,7 +47,7 @@
           <div class="bg-white rounded-xl p-4 sm:p-6 border border-indigo-100 shadow-sm">
             <p class="text-xs sm:text-sm text-slate-600">Spent (period)</p>
             <p class="text-xl sm:text-2xl font-bold text-slate-900 mt-2">{{ $fmt($stats['spent'] ?? 0) }}</p>
-            <p class="text-xs sm:text-sm text-slate-600 mt-2">Paid expenses + payroll on salary lines</p>
+            <p class="text-xs sm:text-sm text-slate-600 mt-2">Paid expenses + payroll gross</p>
           </div>
           <div class="bg-white rounded-xl p-4 sm:p-6 border border-green-100 shadow-sm">
             <p class="text-xs sm:text-sm text-slate-600">Remaining</p>
@@ -75,10 +75,6 @@
                   <th class="px-4 py-3 font-medium text-indigo-900">Department</th>
                   <th class="px-4 py-3 font-medium text-indigo-900">Lines</th>
                   <th class="px-4 py-3 font-medium text-indigo-900">Allocated</th>
-                  <th class="px-4 py-3 font-medium text-indigo-900">Spent</th>
-                  <th class="px-4 py-3 font-medium text-indigo-900">Remaining</th>
-                  <th class="px-4 py-3 font-medium text-indigo-900">% used</th>
-                  <th class="px-4 py-3 font-medium text-indigo-900">Status</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
@@ -87,29 +83,10 @@
                     <td class="px-4 py-3">{{ $department['name'] }}</td>
                     <td class="px-4 py-3">{{ number_format($department['lines']) }}</td>
                     <td class="px-4 py-3 font-semibold">{{ $fmt($department['allocated']) }}</td>
-                    <td class="px-4 py-3">{{ $fmt($department['spent'] ?? 0) }}</td>
-                    <td class="px-4 py-3 {{ ($department['remaining'] ?? 0) < 0 ? 'text-red-600' : '' }}">{{ $fmt($department['remaining'] ?? 0) }}</td>
-                    <td class="px-4 py-3 w-56">
-                      <div class="flex items-center gap-3">
-                        <div class="flex-1 bg-slate-100 rounded-full h-2">
-                          <div class="h-2 rounded-full {{ ($department['usedPct'] ?? 0) >= 100 ? 'bg-red-500' : (($department['usedPct'] ?? 0) >= 90 ? 'bg-amber-500' : 'bg-indigo-500') }}" style="width: {{ min(100, $department['usedPct'] ?? 0) }}%"></div>
-                        </div>
-                        <span class="text-sm font-medium text-slate-700 w-14">{{ $department['usedPct'] ?? 0 }}%</span>
-                      </div>
-                    </td>
-                    <td class="px-4 py-3">
-                      @if(($department['overspend'] ?? 0) > 0)
-                        <span class="px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-700">Over {{ $fmt($department['overspend']) }}</span>
-                      @elseif(($department['usedPct'] ?? 0) >= 90)
-                        <span class="px-2 py-1 text-xs font-medium rounded-full bg-amber-100 text-amber-700">Near limit</span>
-                      @else
-                        <span class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-700">On track</span>
-                      @endif
-                    </td>
                   </tr>
                 @empty
                   <tr>
-                    <td colspan="7" class="px-4 py-8 text-center text-slate-500">No department allocations yet.</td>
+                    <td colspan="3" class="px-4 py-8 text-center text-slate-500">No department allocations yet.</td>
                   </tr>
                 @endforelse
               </tbody>
@@ -200,14 +177,13 @@
           </div>
         </div>
 
-        @if ($latest && $latest->categories->isNotEmpty())
+        @if (($categoryVariance ?? collect())->isNotEmpty())
           <div>
-            <h2 class="text-base sm:text-lg font-semibold text-slate-900 mb-4">Category lines — {{ $latest->budget_name }}</h2>
+            <h2 class="text-base sm:text-lg font-semibold text-slate-900 mb-4">Budget vs actual — {{ $latest->budget_name }}</h2>
             <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
               <table class="w-full text-left text-sm">
                 <thead class="bg-indigo-50 border-b border-indigo-100">
                   <tr>
-                    <th class="px-4 py-3 font-medium text-indigo-900">Department</th>
                     <th class="px-4 py-3 font-medium text-indigo-900">Category</th>
                     <th class="px-4 py-3 font-medium text-indigo-900">Plan</th>
                     <th class="px-4 py-3 font-medium text-indigo-900">Spent</th>
@@ -215,13 +191,12 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                  @foreach ($latest->categories as $category)
+                  @foreach ($categoryVariance as $row)
                     <tr class="hover:bg-indigo-50 transition-colors">
-                      <td class="px-4 py-3">{{ $category->department->department_name ?? 'Unassigned' }}</td>
-                      <td class="px-4 py-3">{{ $category->expense_type }}</td>
-                      <td class="px-4 py-3 font-semibold">{{ $fmt($category->amount) }}</td>
-                      <td class="px-4 py-3">{{ $fmt($category->spent ?? 0) }}</td>
-                      <td class="px-4 py-3 {{ ($category->remaining ?? 0) < 0 ? 'text-red-600' : '' }}">{{ $fmt($category->remaining ?? 0) }}</td>
+                      <td class="px-4 py-3">{{ $row['name'] }}@if(!empty($row['payroll'])) <span class="text-xs text-slate-500">(gross)</span>@endif</td>
+                      <td class="px-4 py-3 font-semibold">{{ $fmt($row['plan']) }}</td>
+                      <td class="px-4 py-3">{{ $fmt($row['spent']) }}</td>
+                      <td class="px-4 py-3 {{ $row['remaining'] < 0 ? 'text-red-600' : '' }}">{{ $fmt($row['remaining']) }}</td>
                     </tr>
                   @endforeach
                 </tbody>

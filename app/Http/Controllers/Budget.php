@@ -73,7 +73,7 @@ class Budget extends Controller
             //process the validated data
             $categories = $validatedData['categories'];
 
-            $this->storeBudgetCategories($budgetId, $categories);
+            $this->storeBudgetCategories($budgetId, $categories, $schoolId);
             $this->audit($schoolId, $budgetId, 'created', ['after' => $validatedData]);
 
             return redirect()->route('accounting.createBudget')->with('success', 'Budget created successfully with ' . count($categories) . ' categories!');
@@ -102,7 +102,7 @@ class Budget extends Controller
             $validatedData = $this->validatedBudget($request, $schoolId);
             $before = $this->snapshot($budget);
 
-            DB::transaction(function () use ($budget, $validatedData) {
+            DB::transaction(function () use ($budget, $validatedData, $schoolId) {
                 $budget->update([
                     'budget_name' => $validatedData['budgetName'],
                     'start_date' => $validatedData['budgetStartDate'],
@@ -111,7 +111,7 @@ class Budget extends Controller
                     'description' => $validatedData['description'] ?? null,
                 ]);
                 budgetCategories::where('budget_id', $budget->id)->delete();
-                $this->storeBudgetCategories($budget->id, $validatedData['categories']);
+                $this->storeBudgetCategories($budget->id, $validatedData['categories'], $schoolId);
             });
 
             $this->audit($schoolId, $budget->id, 'updated', ['before' => $before, 'after' => $validatedData]);
@@ -201,7 +201,7 @@ class Budget extends Controller
     }
 
     //function to store budget categories
-    protected function storeBudgetCategories($budgetId, $categories)
+    protected function storeBudgetCategories($budgetId, $categories, int $schoolId)
     {
         try{
 
@@ -212,7 +212,7 @@ class Budget extends Controller
                 $budgetCategory = budgetCategories::create([
                     'budget_id' => $budgetId,
                     'department_id' => $category['departmentId'],
-                    'expense_type' => $category['expenseType'],
+                    'expense_type' => FinanceCategory::remember($schoolId, $category['expenseType']) ?? $category['expenseType'],
                     'amount' => $category['amount'],
                 ]);
 
