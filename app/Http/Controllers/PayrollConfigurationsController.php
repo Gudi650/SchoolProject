@@ -15,6 +15,7 @@ use App\Models\Teacher;
 use App\Models\BankAccount;
 use App\Services\AccountantContextService;
 use App\Services\BankingLedgerService;
+use App\Services\GlService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +29,7 @@ class PayrollConfigurationsController extends Controller
     public function __construct(
         private AccountantContextService $accountantContext,
         private BankingLedgerService $ledger,
+        private GlService $gl,
     ) {
     }
 
@@ -291,6 +293,7 @@ class PayrollConfigurationsController extends Controller
         if ($cashAccount && $cashNet > 0) {
             $this->ledger->postPayroll($schoolId, $cashAccount, $cashNet, $payPeriodLabel, $periodEnd);
         }
+        $periodRuns->each(fn ($r) => $this->gl->accrueStatutory($r));
 
         // 14) Return with processing outcome message.
         return redirect()->route('accounting.payrollManagement')

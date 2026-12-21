@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BankAccount;
 use App\Models\BankTransaction;
+use App\Models\PayrollRun;
 use App\Models\SchoolAsset;
 use App\Models\GlAccount;
 use App\Models\GlJournal;
@@ -29,6 +30,9 @@ class GlService
         'asset_purchase' => '1500',
         'asset_disposal' => '6100',
         'other_income' => '4020',
+        'paye_remittance' => '2100',
+        'nssf_remittance' => '2110',
+        'psssf_remittance' => '2120',
     ];
 
     public function assertOpen(int $schoolId, $date): void
@@ -55,6 +59,51 @@ class GlService
             throw ValidationException::withMessages(['period' => 'Already closed.']);
         }
         $p->update(['closed_at' => now(), 'closed_by' => Auth::id()]);
+    }
+
+    public function accrueStatutory(PayrollRun $run, bool $lock = true): void
+    {
+        if (GlJournal::where('source', 'payroll_statutory')->where('source_id', $run->id)->exists()) {
+            return;
+        }
+        $paye = round((float) $run->paye_amount, 2);
+        $nssf = round((float) $run->nssf_amount, 2);
+        $psssf = round((float) $run->psssf_amount, 2);
+        $total = round($paye + $nssf + $psssf, 2);
+        if ($total < 0.01) {
+            return;
+        }
+        $lines = [['5100', $total, 0]];
+        if ($paye >= 0.01) {
+            $lines[] = ['2100', 0, $paye];
+        }
+        if ($nssf >= 0.01) {
+            $lines[] = ['2110', 0, $nssf];
+        }
+        if ($psssf >= 0.01) {
+            $lines[] = ['2120', 0, $psssf];
+        }
+        $this->write($run->school_id, $run->processed_at ?? $run->pay_period_end ?? now(), 'Statutory '.$run->pay_period_label, 'payroll_statutory', $run->id, $lines, $lock);
+    }
+
+    public function accrueMissingStatutory(int $schoolId): void
+    {
+        PayrollRun::where('school_id', $schoolId)->whereIn('status', ['processed', 'paid'])->get()
+            ->each(fn ($r) => $this->accrueStatutory($r, false));
+    }
+
+    public function payable(int $schoolId, string $code): float
+    {
+        $id = GlAccount::where('code', $code)->value('id');
+        if (! $id) {
+            return 0;
+        }
+        $row = GlJournalLine::where('gl_account_id', $id)
+            ->whereHas('journal', fn ($j) => $j->where('school_id', $schoolId))
+            ->selectRaw('COALESCE(SUM(credit),0) - COALESCE(SUM(debit),0) as t')
+            ->first();
+
+        return max(0, round((float) ($row->t ?? 0), 2));
     }
 
     public function fromBankTxn(BankTransaction $txn, BankAccount $account, bool $lock = true): void

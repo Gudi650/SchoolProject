@@ -19,6 +19,8 @@ use App\Models\BudgetAudit;
 use App\Models\studentEnrollDetails;
 use App\Services\AccountantContextService;
 use App\Services\BankingLedgerService;
+use App\Services\GlService;
+use Illuminate\Validation\ValidationException;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,8 +29,8 @@ class AccountantController extends Controller
     public function __construct(
         private AccountantContextService $accountantContext,
         private BankingLedgerService $ledger,
+        private GlService $gl,
     ) {
-    
     }
 
     public function dashboard()
@@ -304,7 +306,15 @@ class AccountantController extends Controller
             'psssf' => (float) $processed->sum('psssf_amount'),
         ];
         $stats['pension'] = $stats['nssf'] + $stats['psssf'];
-        $stats['statutoryDue'] = $stats['paye'] + $stats['pension'];
+        if ($schoolId) {
+            $this->gl->accrueMissingStatutory($schoolId);
+            $stats['payeDue'] = $this->gl->payable($schoolId, '2100');
+            $stats['nssfDue'] = $this->gl->payable($schoolId, '2110');
+            $stats['psssfDue'] = $this->gl->payable($schoolId, '2120');
+        } else {
+            $stats['payeDue'] = $stats['nssfDue'] = $stats['psssfDue'] = 0;
+        }
+        $stats['statutoryDue'] = $stats['payeDue'] + $stats['nssfDue'] + $stats['psssfDue'];
 
         $accounts = $schoolId
             ? BankAccount::where('school_id', $schoolId)->orderBy('kind')->orderBy('name')->get()
@@ -332,6 +342,35 @@ class AccountantController extends Controller
 
         return Pdf::loadView('AccountantPanel.payrolls.payslip', compact('run', 'school', 'staff', 'gross'))
             ->download($file);
+    }
+
+    public function remitStatutory(Request $request)
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        $this->gl->accrueMissingStatutory($schoolId);
+        $data = $request->validate([
+            'kind' => 'required|in:paye,nssf,psssf',
+            'amount' => 'required|numeric|min:0.01',
+            'bank_account_id' => 'required|exists:bank_accounts,id',
+            'occurred_at' => 'required|date',
+        ]);
+        $codes = ['paye' => '2100', 'nssf' => '2110', 'psssf' => '2120'];
+        $sources = ['paye' => 'paye_remittance', 'nssf' => 'nssf_remittance', 'psssf' => 'psssf_remittance'];
+        $due = $this->gl->payable($schoolId, $codes[$data['kind']]);
+        if ((float) $data['amount'] - $due > 0.009) {
+            throw ValidationException::withMessages(['amount' => 'Outstanding '.$data['kind'].' is '.$due.'.']);
+        }
+        $account = BankAccount::where('school_id', $schoolId)->findOrFail($data['bank_account_id']);
+        if ($account->balance() + 0.009 < (float) $data['amount']) {
+            throw ValidationException::withMessages(['bank_account_id' => 'Insufficient balance.']);
+        }
+        $this->ledger->post($schoolId, $account, 'debit', (float) $data['amount'], [
+            'description' => strtoupper($data['kind']).' remittance',
+            'source' => $sources[$data['kind']],
+            'occurred_at' => $data['occurred_at'],
+        ]);
+
+        return back()->with('success', strtoupper($data['kind']).' remitted.');
     }
 
     public function loansHub()

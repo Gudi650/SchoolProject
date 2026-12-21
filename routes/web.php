@@ -450,6 +450,7 @@ Route::delete('/expenses-management/{expense}', [ExpenseController::class, 'dest
 //route for payroll management
 Route::get('/payroll-management', [AccountantController::class, 'payrollHub'])->name('accounting.payrollManagement');
 Route::get('/payroll-management/{id}/payslip', [AccountantController::class, 'payrollPayslip'])->name('accounting.payrollPayslip');
+Route::post('/payroll-management/remit', [AccountantController::class, 'remitStatutory'])->name('accounting.payrollRemit');
 
 //route to process payroll runs for current period
 Route::post('/payroll-management/process',

@@ -144,7 +144,7 @@
                             <th class="px-6 py-3 text-left text-xs font-medium text-indigo-900 uppercase tracking-wider">Gross Salary</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-indigo-900 uppercase tracking-wider">Allowances</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-indigo-900 uppercase tracking-wider">Deductions</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-indigo-900 uppercase tracking-wider">Net Salary</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-indigo-900 uppercase tracking-wider">Taxable Salary</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-indigo-900 uppercase tracking-wider">Payment</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-indigo-900 uppercase tracking-wider">Status</th>
                             <th class="px-6 py-3 text-center text-xs font-medium text-indigo-900 uppercase tracking-wider">Actions</th>
@@ -281,7 +281,7 @@
                                             <p>Position: <span class="font-medium">{{ $employee->position }}</span></p>
                                             <p>Payment Method: <span class="font-medium">{{ ucfirst($employee->payment_method) }}</span></p>
                                             <p>Gross Salary: <span class="font-medium">Tsh {{ number_format($employee->base_salary, 2) }}</span></p>
-                                            <p>Net Salary: <span class="font-medium">Tsh {{ number_format($employee->net_salary, 2) }}</span></p>
+                                            <p>Taxable Salary: <span class="font-medium">Tsh {{ number_format($employee->net_salary, 2) }}</span></p>
                                         </div>
                                     </div>
                                 </div>
