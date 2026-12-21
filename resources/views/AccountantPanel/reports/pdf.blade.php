@@ -27,6 +27,7 @@
       <tr><td>Income</td><td class="r">{{ $fmt($income) }}</td></tr>
       <tr><td>Fees</td><td class="r">{{ $fmt($fees) }}</td></tr>
       <tr><td>Invoiced other</td><td class="r">{{ $fmt($invoiceOther) }}</td></tr>
+      <tr><td>Asset disposal gain / (loss)</td><td class="r">{{ $fmt($disposalGain ?? 0) }}</td></tr>
       <tr><td>Cash outflows</td><td class="r">{{ $fmt($out) }}</td></tr>
       <tr><td>Surplus / deficit</td><td class="r b">{{ $fmt($surplus) }}</td></tr>
       <tr><td>Period cash</td><td class="r">{{ $fmt($cash) }}</td></tr>
@@ -39,6 +40,7 @@
       <tr><td class="b" colspan="2">Revenue</td></tr>
       <tr><td>Fee collections</td><td class="r">{{ $fmt($fees) }}</td></tr>
       <tr><td>Invoiced other</td><td class="r">{{ $fmt($invoiceOther) }}</td></tr>
+      <tr><td>Asset disposal gain / (loss)</td><td class="r">{{ $fmt($disposalGain ?? 0) }}</td></tr>
       <tr><td class="b">Total revenue</td><td class="r b">{{ $fmt($income) }}</td></tr>
       <tr><td class="b" colspan="2">Expenses</td></tr>
       <tr><td>Payroll</td><td class="r">{{ $fmt($payroll) }}</td></tr>
@@ -52,6 +54,7 @@
     <table>
       <tr><td>Fee collections</td><td class="r">{{ $fmt($fees) }}</td></tr>
       <tr><td>Invoiced other</td><td class="r">{{ $fmt($invoiceOther) }}</td></tr>
+      <tr><td>Asset disposal gain / (loss)</td><td class="r">{{ $fmt($disposalGain ?? 0) }}</td></tr>
       <tr><td class="b">Cash in</td><td class="r b">{{ $fmt($income) }}</td></tr>
       <tr><td>Payroll</td><td class="r">{{ $fmt($payroll) }}</td></tr>
       <tr><td>Paid expenses</td><td class="r">{{ $fmt($expensesPaid) }}</td></tr>

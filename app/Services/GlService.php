@@ -27,6 +27,7 @@ class GlService
         'manual' => '9999',
         'opening' => '3000',
         'asset_purchase' => '1500',
+        'asset_disposal' => '6100',
     ];
 
     public function assertOpen(int $schoolId, $date): void
@@ -120,6 +121,28 @@ class GlService
         return $n;
     }
 
+    public function disposeAsset(SchoolAsset $asset, $date): void
+    {
+        if ($asset->status === 'disposed' || GlJournal::where('source', 'asset_disposal')->where('source_id', $asset->id)->exists()) {
+            throw ValidationException::withMessages(['asset' => 'Already disposed.']);
+        }
+        if (! $asset->isCapitalized()) {
+            throw ValidationException::withMessages(['asset' => 'Capitalize this asset before disposing.']);
+        }
+        $cost = round((float) $asset->cost, 2);
+        $accum = round(min($cost, max(0, $asset->accumDep())), 2);
+        $nbv = round($cost - $accum, 2);
+        $lines = [];
+        if ($accum >= 0.01) {
+            $lines[] = ['1510', $accum, 0];
+        }
+        if ($nbv >= 0.01) {
+            $lines[] = ['6100', $nbv, 0];
+        }
+        $lines[] = ['1500', 0, $cost];
+        $this->write($asset->school_id, $date, 'Dispose '.$asset->name, 'asset_disposal', $asset->id, $lines, true);
+    }
+
     public function opening(BankAccount $account, bool $lock = true): void
     {
         $amt = (float) $account->opening_balance;
@@ -165,11 +188,12 @@ class GlService
 
         $fees = $net('4000', true)[1] - $net('4000', true)[0];
         $invoiceOther = $net('4010', true)[1] - $net('4010', true)[0];
+        $disposalGain = $net('6100', true)[1] - $net('6100', true)[0];
         $payroll = $net('5100', true)[0] - $net('5100', true)[1];
         $expensesPaid = $net('5000', true)[0] - $net('5000', true)[1];
         $depreciation = $net('5200', true)[0] - $net('5200', true)[1];
         $loansOut = $net('1200', true)[0];
-        $income = $fees + $invoiceOther;
+        $income = $fees + $invoiceOther + $disposalGain;
         $expensesAll = $expensesPaid + $depreciation;
         $out = $expensesPaid + $payroll;
         $surplus = $income - $expensesAll - $payroll;
@@ -229,6 +253,7 @@ class GlService
         return [
             'fees' => $fees,
             'invoiceOther' => $invoiceOther,
+            'disposalGain' => $disposalGain,
             'income' => $income,
             'payroll' => $payroll,
             'expensesPaid' => $expensesPaid,

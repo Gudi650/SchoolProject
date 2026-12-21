@@ -54,7 +54,7 @@ class SchoolAssetController extends Controller
         ]);
         $row = null;
         DB::transaction(function () use ($request, $schoolId, $fund, &$row) {
-            $row = SchoolAsset::create([...$this->validated($request), 'school_id' => $schoolId, 'created_by' => Auth::id(), 'updated_by' => Auth::id()]);
+            $row = SchoolAsset::create([...$this->validated($request), 'school_id' => $schoolId, 'status' => 'in_use', 'created_by' => Auth::id(), 'updated_by' => Auth::id()]);
             $amt = (float) $row->cost;
             if ($amt < 0.01) {
                 return;
@@ -82,15 +82,48 @@ class SchoolAssetController extends Controller
     {
         $schoolId = $this->accountantContext->requireSchoolId();
         $row = SchoolAsset::where('school_id', $schoolId)->findOrFail($id);
-        $row->update([...$this->validated($request), 'updated_by' => Auth::id()]);
+        abort_if($row->status === 'disposed', 403, 'Disposed assets are locked.');
+        $row->update([...$this->validated($request), 'updated_by' => Auth::id(), 'status' => 'in_use']);
 
         return back()->with('success', 'Asset updated.');
+    }
+
+    public function dispose(Request $request, int $id)
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        $row = SchoolAsset::where('school_id', $schoolId)->findOrFail($id);
+        $data = $request->validate([
+            'proceeds' => 'required|numeric|min:0',
+            'disposed_at' => 'required|date',
+            'bank_account_id' => 'nullable|exists:bank_accounts,id',
+        ]);
+        $proceeds = (float) $data['proceeds'];
+        if ($proceeds >= 0.01 && empty($data['bank_account_id'])) {
+            throw ValidationException::withMessages(['bank_account_id' => 'Select the account for sale proceeds.']);
+        }
+        DB::transaction(function () use ($row, $schoolId, $data, $proceeds) {
+            if ($proceeds >= 0.01) {
+                $account = BankAccount::where('school_id', $schoolId)->findOrFail($data['bank_account_id']);
+                $this->ledger->post($schoolId, $account, 'credit', $proceeds, [
+                    'description' => 'Sale of asset '.$row->name,
+                    'source' => 'asset_disposal',
+                    'source_id' => $row->id,
+                    'occurred_at' => $data['disposed_at'],
+                ]);
+            }
+            $this->gl->disposeAsset($row, $data['disposed_at']);
+            $row->update(['status' => 'disposed', 'updated_by' => Auth::id()]);
+        });
+
+        return back()->with('success', 'Asset disposed and posted to the ledger.');
     }
 
     public function destroy(int $id)
     {
         $schoolId = $this->accountantContext->requireSchoolId();
-        SchoolAsset::where('school_id', $schoolId)->findOrFail($id)->delete();
+        $row = SchoolAsset::where('school_id', $schoolId)->findOrFail($id);
+        abort_if($row->isCapitalized() || $row->status === 'disposed', 403, 'Cannot delete a capitalized or disposed asset.');
+        $row->delete();
 
         return back()->with('success', 'Asset deleted.');
     }
@@ -106,7 +139,7 @@ class SchoolAssetController extends Controller
             'acquired_at' => 'required|date',
             'location' => 'nullable|string|max:255',
             'notes' => 'nullable|string|max:1000',
-            'status' => 'required|in:in_use,disposed',
+            'status' => 'nullable|in:in_use',
         ]);
         $data['salvage'] = $data['salvage'] ?? 0;
 

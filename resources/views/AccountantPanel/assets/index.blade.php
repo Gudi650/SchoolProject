@@ -38,8 +38,14 @@
               <td class="px-4 py-3 text-right">{{ $fmt($a->bookValue()) }}</td>
               <td class="px-4 py-3">{{ $a->status === 'in_use' ? 'In use' : 'Disposed' }}</td>
               <td class="px-4 py-3 text-right whitespace-nowrap">
-                <button type="button" class="text-indigo-700 text-xs" onclick='openAsset(@json($a))'>Edit</button>
-                <form method="POST" action="{{ route('accounting.assets.destroy', $a->id) }}" class="inline" onsubmit="return confirm('Delete this asset?')">@csrf @method('DELETE')<button class="text-red-700 text-xs">Delete</button></form>
+                @if($a->status === 'in_use')
+                  <button type="button" class="text-indigo-700 text-xs" onclick='openAsset(@json($a))'>Edit</button>
+                  @if($a->isCapitalized())
+                    <button type="button" class="text-amber-700 text-xs" onclick='openDispose(@json($a))'>Dispose</button>
+                  @else
+                    <form method="POST" action="{{ route('accounting.assets.destroy', $a->id) }}" class="inline" onsubmit="return confirm('Delete this asset?')">@csrf @method('DELETE')<button class="text-red-700 text-xs">Delete</button></form>
+                  @endif
+                @endif
               </td>
             </tr>
           @empty
@@ -104,20 +110,50 @@
           <label for="a_notes" class="block text-xs font-medium text-slate-600 mb-1">Notes (optional)</label>
           <textarea name="notes" id="a_notes" rows="2" placeholder="Serial number, condition, etc." class="w-full border rounded-lg px-3 py-2"></textarea>
         </div>
-        <div>
-          <label for="a_status" class="block text-xs font-medium text-slate-600 mb-1">Status</label>
-          <select name="status" id="a_status" class="w-full border rounded-lg px-3 py-2">
-            <option value="in_use">In use — still owned by the school</option>
-            <option value="disposed">Disposed — sold, scrapped, or gone</option>
-          </select>
-        </div>
+        <input type="hidden" name="status" value="in_use">
         <div class="flex justify-end gap-2">
           <button type="button" onclick="document.getElementById('assetModal').classList.add('hidden'); document.getElementById('assetModal').classList.remove('flex')" class="px-3 py-2 border rounded-lg">Cancel</button>
           <button class="px-3 py-2 bg-indigo-600 text-white rounded-lg">Save</button>
         </div>
       </form>
     </div>
+    <div id="disposeModal" class="fixed inset-0 bg-black/40 z-50 hidden items-center justify-center p-4">
+      <form method="POST" id="disposeForm" class="bg-white rounded-xl p-6 w-full max-w-md space-y-3">
+        @csrf
+        <h3 class="font-semibold">Dispose asset</h3>
+        <p class="text-sm text-slate-600" id="disposeName"></p>
+        <div>
+          <label class="block text-xs font-medium mb-1">Proceeds (0 if scrapped)</label>
+          <input type="number" name="proceeds" id="d_proceeds" step="0.01" min="0" required value="0" class="w-full border rounded-lg px-3 py-2" oninput="document.getElementById('d_bank_wrap').classList.toggle('hidden', Number(this.value)<=0)">
+        </div>
+        <div id="d_bank_wrap" class="hidden">
+          <label class="block text-xs font-medium mb-1">Bank / cash for proceeds</label>
+          <select name="bank_account_id" class="w-full border rounded-lg px-3 py-2">
+            <option value="">Select account</option>
+            @foreach($accounts ?? [] as $acc)
+              <option value="{{ $acc->id }}">{{ $acc->name }} ({{ ucfirst($acc->kind) }})</option>
+            @endforeach
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1">Date</label>
+          <input type="date" name="disposed_at" required value="{{ now()->toDateString() }}" class="w-full border rounded-lg px-3 py-2">
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="document.getElementById('disposeModal').classList.add('hidden'); document.getElementById('disposeModal').classList.remove('flex')" class="px-3 py-2 border rounded-lg">Cancel</button>
+          <button class="px-3 py-2 bg-amber-600 text-white rounded-lg">Dispose</button>
+        </div>
+      </form>
+    </div>
     <script>
+      function openDispose(row) {
+        document.getElementById('disposeForm').action = @json(url('/assets')) + '/' + row.id + '/dispose';
+        document.getElementById('disposeName').textContent = row.name + ' · cost ' + row.cost;
+        document.getElementById('d_proceeds').value = 0;
+        document.getElementById('d_bank_wrap').classList.add('hidden');
+        const m = document.getElementById('disposeModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      }
       function openAsset(row) {
         const m = document.getElementById('assetModal');
         const f = document.getElementById('assetForm');
@@ -132,7 +168,6 @@
         document.getElementById('a_acquired').value = (row?.acquired_at || '').slice(0, 10);
         document.getElementById('a_location').value = row?.location || '';
         document.getElementById('a_notes').value = row?.notes || '';
-        document.getElementById('a_status').value = row?.status || 'in_use';
         document.getElementById('a_fund_wrap').classList.toggle('hidden', !!row);
         document.getElementById('a_fund').required = !row;
         document.getElementById('a_bank').required = false;

@@ -531,6 +531,7 @@ Route::get('/assets', [SchoolAssetController::class, 'index'])->name('accounting
 Route::post('/assets', [SchoolAssetController::class, 'store'])->name('accounting.assets.store');
 Route::post('/assets/depreciate', [SchoolAssetController::class, 'depreciate'])->name('accounting.assets.depreciate');
 Route::put('/assets/{id}', [SchoolAssetController::class, 'update'])->name('accounting.assets.update');
+Route::post('/assets/{id}/dispose', [SchoolAssetController::class, 'dispose'])->name('accounting.assets.dispose');
 Route::delete('/assets/{id}', [SchoolAssetController::class, 'destroy'])->name('accounting.assets.destroy');
 Route::get('/create-vendor', [VendorController::class, 'create'])->name('accounting.createVendor');
 Route::get('/finance-categories', [FinanceCategoryController::class, 'index'])->name('accounting.financeCategories');
