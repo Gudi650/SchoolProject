@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BankAccount;
 use App\Models\BankTransaction;
+use App\Models\SchoolAsset;
 use App\Models\GlAccount;
 use App\Models\GlJournal;
 use App\Models\GlJournalLine;
@@ -83,6 +84,42 @@ class GlService
         ], true);
     }
 
+    public function postMonthlyDepreciation(int $schoolId, ?Carbon $month = null): int
+    {
+        $month = ($month ?? now())->copy()->startOfMonth();
+        $end = $month->copy()->endOfMonth();
+        $this->assertOpen($schoolId, $end);
+        $n = 0;
+        foreach (SchoolAsset::where('school_id', $schoolId)->where('status', 'in_use')->get() as $asset) {
+            if (! $asset->isCapitalized()) {
+                continue;
+            }
+            if ($asset->acquired_at && $asset->acquired_at->gt($end)) {
+                continue;
+            }
+            if (GlJournal::where('school_id', $schoolId)->where('source', 'depreciation')->where('source_id', $asset->id)
+                ->whereYear('posted_on', $month->year)->whereMonth('posted_on', $month->month)->exists()) {
+                continue;
+            }
+            $cost = (float) $asset->cost;
+            $salvage = min($cost, max(0, (float) $asset->salvage));
+            $life = max(1, (int) $asset->useful_life_years);
+            $slice = round(($cost - $salvage) / $life / 12, 2);
+            $left = round(($cost - $salvage) - $asset->accumDep(), 2);
+            $amt = min($slice, max(0, $left));
+            if ($amt < 0.01) {
+                continue;
+            }
+            $this->write($schoolId, $end, 'Depreciation '.$month->format('M Y').' '.$asset->name, 'depreciation', $asset->id, [
+                ['5200', $amt, 0],
+                ['1510', 0, $amt],
+            ], true);
+            $n++;
+        }
+
+        return $n;
+    }
+
     public function opening(BankAccount $account, bool $lock = true): void
     {
         $amt = (float) $account->opening_balance;
@@ -130,9 +167,10 @@ class GlService
         $invoiceOther = $net('4010', true)[1] - $net('4010', true)[0];
         $payroll = $net('5100', true)[0] - $net('5100', true)[1];
         $expensesPaid = $net('5000', true)[0] - $net('5000', true)[1];
+        $depreciation = $net('5200', true)[0] - $net('5200', true)[1];
         $loansOut = $net('1200', true)[0];
         $income = $fees + $invoiceOther;
-        $expensesAll = $expensesPaid;
+        $expensesAll = $expensesPaid + $depreciation;
         $out = $expensesPaid + $payroll;
         $surplus = $income - $expensesAll - $payroll;
         $cashDr = $net('1000', true)[0] + $net('1010', true)[0];
@@ -201,7 +239,7 @@ class GlService
             'cashOnHand' => $cashOnHand,
             'cashNet' => $cash,
             'loansOut' => $loansOut,
-            'byCategory' => collect(['Operating expenses' => $expensesPaid]),
+            'byCategory' => collect(['Operating expenses' => $expensesPaid, 'Depreciation' => $depreciation]),
             'trend' => $trend,
             'tbRows' => $tbRows,
             'debitTotal' => $debitTotal,

@@ -8,9 +8,15 @@
     <div class="mb-6 rounded-lg border border-indigo-100 bg-indigo-50 px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div>
         <h1 class="text-xl font-bold text-slate-900">School assets</h1>
-        <p class="text-sm text-slate-700">New assets post to 1500 Fixed assets (paid from bank/cash, or opening equity)</p>
+        <p class="text-sm text-slate-700">Book value = cost − posted depreciation (1510). Run once per open month.</p>
       </div>
-      <button type="button" onclick="openAsset()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Add asset</button>
+      <div class="flex flex-wrap gap-2">
+        <form method="POST" action="{{ route('accounting.assets.depreciate') }}" onsubmit="return confirm('Post depreciation for {{ now()->format('F Y') }}? Bank will not change.')">
+          @csrf
+          <button class="px-4 py-2 border border-slate-300 bg-white rounded-lg text-sm">Post depreciation</button>
+        </form>
+        <button type="button" onclick="openAsset()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Add asset</button>
+      </div>
     </div>
     @if(session('success'))<div class="mb-4 p-3 rounded-lg bg-green-50 text-green-800 text-sm">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="mb-4 p-3 rounded-lg bg-red-50 text-red-800 text-sm">{{ $errors->first() }}</div>@endif

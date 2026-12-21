@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 class SchoolAsset extends Model
@@ -20,6 +19,25 @@ class SchoolAsset extends Model
         'acquired_at' => 'date',
     ];
 
+    public function isCapitalized(): bool
+    {
+        return GlJournal::where('source', 'asset_opening')->where('source_id', $this->id)->exists()
+            || BankTransaction::where('source', 'asset_purchase')->where('source_id', $this->id)->exists();
+    }
+
+    public function accumDep(): float
+    {
+        $id = GlAccount::where('code', '1510')->value('id');
+        if (! $id) {
+            return 0;
+        }
+
+        return (float) GlJournalLine::where('gl_account_id', $id)
+            ->whereHas('journal', fn ($j) => $j->where('source', 'depreciation')->where('source_id', $this->id))
+            ->selectRaw('COALESCE(SUM(credit),0) - COALESCE(SUM(debit),0) as t')
+            ->value('t');
+    }
+
     public function bookValue($asOf = null): float
     {
         if ($this->status !== 'in_use') {
@@ -27,16 +45,11 @@ class SchoolAsset extends Model
         }
         $cost = (float) $this->cost;
         $salvage = min($cost, max(0, (float) $this->salvage));
-        $life = max(1, (int) $this->useful_life_years);
-        $asOf = Carbon::parse($asOf ?? today())->startOfDay();
-        $start = $this->acquired_at?->copy()->startOfDay();
-        if (! $start || $asOf->lte($start)) {
+        if (! $this->isCapitalized()) {
             return round($cost, 2);
         }
-        $years = min($life, $start->diffInDays($asOf) / 365.25);
-        $accum = (($cost - $salvage) / $life) * $years;
 
-        return round(max($salvage, $cost - $accum), 2);
+        return round(max($salvage, $cost - $this->accumDep()), 2);
     }
 
     public static function inUseNet(int $schoolId, $asOf = null): float

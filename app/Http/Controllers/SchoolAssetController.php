@@ -37,6 +37,14 @@ class SchoolAssetController extends Controller
         return view('AccountantPanel.assets.index', compact('assets', 'stats', 'accounts'));
     }
 
+    public function depreciate()
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        $n = $this->gl->postMonthlyDepreciation($schoolId);
+
+        return back()->with('success', $n ? "Depreciation posted for {$n} asset(s) this month." : 'Nothing to post (already done, fully depreciated, or not capitalized).');
+    }
+
     public function store(Request $request)
     {
         $schoolId = $this->accountantContext->requireSchoolId();
