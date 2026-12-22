@@ -61,7 +61,7 @@
         <p class="text-xl sm:text-2xl font-bold text-slate-900">{{ $fmt($mtd ?? 0) }}</p>
         <p class="text-xs sm:text-sm text-slate-600 mt-2">{{ now()->format('F') }} · Other {{ $fmt($otherMtd ?? 0) }}</p>
       </div>
-      <div class="bg-white rounded-xl p-4 border border-green-100 shadow-sm">
+      <div class="hidden bg-white rounded-xl p-4 border border-green-100 shadow-sm">
         <div class="flex items-center gap-3 mb-2">
           <div class="p-2 rounded-md bg-green-100">
             <i data-lucide="target" class="w-4 h-4 text-green-600"></i>
@@ -71,7 +71,7 @@
         <p class="text-xl sm:text-2xl font-bold text-slate-900">{{ $efficiency ?? 0 }}%</p>
         <p class="text-xs sm:text-sm {{ ($efficiency ?? 0) >= 80 ? 'text-green-600' : 'text-amber-600' }} mt-2">{{ ($efficiency ?? 0) >= 80 ? 'On track' : 'Needs follow-up' }}</p>
       </div>
-      <div class="bg-white rounded-xl p-4 border border-amber-100 shadow-sm">
+      <div class="hidden bg-white rounded-xl p-4 border border-amber-100 shadow-sm">
         <div class="flex items-center gap-3 mb-2">
           <div class="p-2 rounded-md bg-amber-100">
             <i data-lucide="clock" class="w-4 h-4 text-amber-600"></i>
@@ -207,7 +207,7 @@
       </div>
     </div>
 
-    <div class="mb-6">
+    <div class="hidden mb-6">
       <h2 class="text-base sm:text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
         <span class="w-1 h-6 bg-indigo-600 rounded"></span>
         Branch / Unit Collection Performance
@@ -245,7 +245,7 @@
       </div>
     </div>
 
-    <div class="mb-6 rounded-xl border border-amber-100 bg-amber-50 px-4 py-3">
+    <div class="hidden mb-6 rounded-xl border border-amber-100 bg-amber-50 px-4 py-3">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div class="flex items-start gap-2">
           <i data-lucide="triangle-alert" class="w-4 h-4 text-amber-600 mt-0.5"></i>
@@ -285,7 +285,7 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
+      <div class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
         <h2 class="text-base sm:text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
           <span class="w-1 h-6 bg-indigo-600 rounded"></span>
           Pending Income Aging
