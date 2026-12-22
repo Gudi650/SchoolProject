@@ -174,7 +174,7 @@
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
         <h2 class="text-base sm:text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
           <span class="w-1 h-6 bg-indigo-600 rounded"></span>
-          Income Composition (YTD)
+          Fee structure (configured)
         </h2>
         <div class="space-y-4 text-sm">
           @forelse($feeParts as $label => $amt)

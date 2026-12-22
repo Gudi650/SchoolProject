@@ -540,8 +540,8 @@ class AccountantController extends Controller
             'Tuition Fee' => (float) $structures->sum('tuition_fee'),
             'Transport Fee' => (float) $structures->sum('transport_fee'),
             'Hostel Fee' => (float) $structures->sum('hostel_fee'),
-            'Enrollment Fee' => (float) $structures->sum('exam_fee'),
-            'Other Income' => (float) $structures->sum('library_fee'),
+            'Exam Fee' => (float) $structures->sum('exam_fee'),
+            'Library Fee' => (float) $structures->sum('library_fee'),
         ];
         $feeConfigured = array_sum($feeParts);
         $students = $schoolId ? Student::where('school_id', $schoolId)->count() : 0;
