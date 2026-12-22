@@ -34,7 +34,7 @@
     </div>
 
     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      <div class="bg-white border rounded-xl p-4"><p class="text-xs text-slate-500">Income</p><p class="text-xl font-bold">{{ $fmt($income) }}</p><p class="text-xs text-slate-500 mt-1">Fees {{ $fmt($fees) }} · Invoices {{ $fmt($invoiceOther) }} · Other {{ $fmt($otherIncome ?? 0) }} · Disposal {{ $fmt($disposalGain ?? 0) }}</p></div>
+      <div class="bg-white border rounded-xl p-4"><p class="text-xs text-slate-500">Income</p><p class="text-xl font-bold">{{ $fmt($income) }}</p><p class="text-xs text-slate-500 mt-1">Fees {{ $fmt($fees) }} · Other invoices {{ $fmt($invoiceOther) }} · Other {{ $fmt($otherIncome ?? 0) }} · Disposal {{ $fmt($disposalGain ?? 0) }}</p></div>
       <div class="bg-white border rounded-xl p-4"><p class="text-xs text-slate-500">Outflows (cash)</p><p class="text-xl font-bold">{{ $fmt($out) }}</p><p class="text-xs text-slate-500 mt-1">Payroll {{ $fmt($payroll) }} · Paid expenses {{ $fmt($expensesPaid) }}</p></div>
       <div class="bg-white border rounded-xl p-4"><p class="text-xs text-slate-500">Surplus / deficit</p><p class="text-xl font-bold {{ $surplus >= 0 ? 'text-green-700' : 'text-red-700' }}">{{ $fmt($surplus) }}</p><p class="text-xs text-slate-500 mt-1">Period cash {{ $fmt($cash) }}</p></div>
       <div class="bg-white border rounded-xl p-4"><p class="text-xs text-slate-500">Cash on hand</p><p class="text-xl font-bold">{{ $fmt($cashOnHand) }}</p></div>
