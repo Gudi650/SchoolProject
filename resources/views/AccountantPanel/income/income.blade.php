@@ -128,7 +128,7 @@
       </div>
     </div>
 
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 mb-6">
+    <div class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 mb-6">
       <div class="flex items-center justify-between gap-3 mb-4">
         <h2 class="text-base sm:text-lg font-semibold text-slate-900 flex items-center gap-2">
           <span class="w-1 h-6 bg-indigo-600 rounded"></span>
