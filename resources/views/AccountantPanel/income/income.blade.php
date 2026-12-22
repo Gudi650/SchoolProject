@@ -86,10 +86,10 @@
           <div class="p-2 rounded-md bg-blue-100">
             <i data-lucide="book-check" class="w-4 h-4 text-blue-600"></i>
           </div>
-          <p class="text-xs sm:text-sm text-slate-600">Reconciliation Health</p>
+          <p class="text-xs sm:text-sm text-slate-600">Receipts with a reference</p>
         </div>
         <p class="text-xl sm:text-2xl font-bold text-slate-900">{{ $reconPct ?? 0 }}%</p>
-        <p class="text-xs sm:text-sm text-blue-600 mt-2">{{ $unmatched ?? 0 }} entries unmatched</p>
+        <p class="text-xs sm:text-sm text-blue-600 mt-2">{{ $unmatched ?? 0 }} fee receipts have no reference</p>
       </div>
     </div>
 
@@ -249,7 +249,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div class="flex items-start gap-2">
           <i data-lucide="triangle-alert" class="w-4 h-4 text-amber-600 mt-0.5"></i>
-          <p class="text-xs sm:text-sm text-amber-800">{{ $lowUnits ?? 0 }} units dropped below 80% collection efficiency and {{ $unmatched ?? 0 }} records are pending bank reconciliation.</p>
+          <p class="text-xs sm:text-sm text-amber-800">{{ $lowUnits ?? 0 }} units dropped below 80% collection efficiency and {{ $unmatched ?? 0 }} fee receipts have no reference.</p>
         </div>
         <a href="{{ route('accounting.feeCollection') }}" class="text-xs sm:text-sm px-3 py-1.5 bg-white border border-amber-200 rounded-lg text-amber-700 hover:bg-amber-100">Open Action Queue</a>
       </div>
@@ -259,12 +259,12 @@
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
         <h2 class="text-base sm:text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
           <span class="w-1 h-6 bg-indigo-600 rounded"></span>
-          Reconciliation Snapshot
+          Receipts with a reference
         </h2>
         <div class="space-y-4">
           <div>
             <div class="flex items-center justify-between text-sm mb-1">
-              <span class="text-slate-600">Matched Transactions</span>
+              <span class="text-slate-600">Have a reference</span>
               <span class="font-semibold text-slate-900">{{ $reconPct ?? 0 }}%</span>
             </div>
             <div class="w-full h-2 bg-slate-100 rounded-full">
@@ -273,15 +273,15 @@
           </div>
           <div class="grid grid-cols-2 gap-3 text-sm">
             <div class="rounded-lg border border-slate-200 p-3">
-              <p class="text-slate-500">Matched</p>
+              <p class="text-slate-500">With reference</p>
               <p class="font-semibold text-slate-900">{{ number_format($matched ?? 0) }}</p>
             </div>
             <div class="rounded-lg border border-slate-200 p-3">
-              <p class="text-slate-500">Unmatched</p>
+              <p class="text-slate-500">No reference</p>
               <p class="font-semibold text-amber-600">{{ number_format($unmatched ?? 0) }}</p>
             </div>
           </div>
-          <a href="{{ route('accounting.feeCollection') }}" class="block text-center w-full px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors">Open Reconciliation Queue</a>
+          <a href="{{ route('accounting.feeCollection') }}" class="block text-center w-full px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors">Open fee collection</a>
         </div>
       </div>
 
