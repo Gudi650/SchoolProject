@@ -603,17 +603,22 @@ class AccountantController extends Controller
                 ];
             })
             : collect();
-        $recentOther = $schoolId
-            ? BankTransaction::where('school_id', $schoolId)->where('source', 'other_income')->where('type', 'credit')->latest('occurred_at')->limit(8)->get()->map(fn ($t) => (object) [
-                'id' => 'O'.$t->id,
-                'paid_at' => $t->occurred_at,
-                'party' => $t->description ?: 'Other income',
-                'category' => 'Other',
-                'amount' => $t->amount,
-                'mode' => $t->reference ?: 'cash/bank',
-                'url' => route('accounting.incomeManagement'),
-            ])
+        $otherVoidIds = $schoolId
+            ? BankTransaction::where('school_id', $schoolId)->where('source', 'other_income')->where('type', 'debit')->whereNotNull('source_id')->pluck('source_id')
             : collect();
+        $otherIncomes = $schoolId
+            ? BankTransaction::where('school_id', $schoolId)->where('source', 'other_income')->where('type', 'credit')->latest('occurred_at')->limit(20)->get()
+            : collect();
+        $recentOther = $otherIncomes->take(8)->map(fn ($t) => (object) [
+            'id' => 'O'.$t->id,
+            'paid_at' => $t->occurred_at,
+            'party' => $t->description ?: 'Other income',
+            'category' => 'Other',
+            'amount' => $t->amount,
+            'mode' => $t->reference ?: 'cash/bank',
+            'url' => route('accounting.incomeManagement'),
+            'voided' => $otherVoidIds->contains($t->id),
+        ]);
         $recent = $recentFees->concat($recentInv)->concat($recentOther)->sortByDesc('paid_at')->take(8)->values();
         $accounts = $schoolId
             ? BankAccount::where('school_id', $schoolId)->orderBy('kind')->orderBy('name')->get()
@@ -624,7 +629,8 @@ class AccountantController extends Controller
         return view('AccountantPanel.income.income', compact(
             'schoolId', 'ytd', 'mtd', 'feeParts', 'feeConfigured', 'students', 'paidStudents',
             'pendingEnroll', 'matched', 'unmatched', 'pendingAmt', 'efficiency', 'reconPct',
-            'trend', 'trendMax', 'units', 'recent', 'lowUnits', 'payCount', 'feesYtd', 'invoiceYtd', 'accounts'
+            'trend', 'trendMax', 'units', 'recent', 'lowUnits', 'payCount', 'feesYtd', 'invoiceYtd', 'accounts',
+            'otherIncomes', 'otherVoidIds'
         ));
     }
 
@@ -647,5 +653,29 @@ class AccountantController extends Controller
         ]);
 
         return back()->with('success', $label.' recorded.');
+    }
+
+    public function voidOtherIncome(Request $request, BankTransaction $txn)
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        abort_unless((int) $txn->school_id === (int) $schoolId && $txn->source === 'other_income' && $txn->type === 'credit', 404);
+        $data = $request->validate(['reason' => 'required|string|max:255']);
+        if (BankTransaction::where('source', 'other_income')->where('type', 'debit')->where('source_id', $txn->id)->exists()) {
+            return back()->with('error', 'Already voided.');
+        }
+        $account = BankAccount::where('school_id', $schoolId)->findOrFail($txn->bank_account_id);
+        $amt = (float) $txn->amount;
+        if ($account->balance() + 0.009 < $amt) {
+            throw ValidationException::withMessages(['reason' => 'Insufficient balance on '.$account->name.'.']);
+        }
+        $this->ledger->post($schoolId, $account, 'debit', $amt, [
+            'description' => 'Void: '.$data['reason'],
+            'source' => 'other_income',
+            'source_id' => $txn->id,
+            'occurred_at' => $txn->occurred_at,
+            'reference' => 'VOID-'.$txn->id,
+        ]);
+
+        return back()->with('success', 'Other income voided.');
     }
 }

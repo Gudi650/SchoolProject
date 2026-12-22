@@ -37,6 +37,7 @@
       </div>
     </div>
     @if(session('success'))<div class="mb-4 p-3 rounded-lg bg-green-50 text-green-800 text-sm">{{ session('success') }}</div>@endif
+    @if(session('error'))<div class="mb-4 p-3 rounded-lg bg-red-50 text-red-800 text-sm">{{ session('error') }}</div>@endif
     @if($errors->any())<div class="mb-4 p-3 rounded-lg bg-red-50 text-red-800 text-sm">{{ $errors->first() }}</div>@endif
 
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-6">
@@ -308,6 +309,48 @@
           </div>
           <a href="{{ route('accounting.feeCollection') }}" class="block text-center w-full px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors">View Defaulter Breakdown</a>
         </div>
+      </div>
+    </div>
+
+    <div class="mb-6">
+      <h2 class="text-base sm:text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+        <span class="w-1 h-6 bg-indigo-600 rounded"></span>
+        Other income
+      </h2>
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-indigo-50 border-b border-indigo-100">
+            <tr>
+              <th class="px-4 py-3 font-medium text-indigo-900">Date</th>
+              <th class="px-4 py-3 font-medium text-indigo-900">Note</th>
+              <th class="px-4 py-3 font-medium text-indigo-900">Amount</th>
+              <th class="px-4 py-3 font-medium text-indigo-900">Status</th>
+              <th class="px-4 py-3 font-medium text-indigo-900">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @forelse($otherIncomes ?? [] as $row)
+              @php $voided = ($otherVoidIds ?? collect())->contains($row->id); @endphp
+              <tr>
+                <td class="px-4 py-3">{{ optional($row->occurred_at)->format('Y-m-d') }}</td>
+                <td class="px-4 py-3">{{ $row->description }}</td>
+                <td class="px-4 py-3 font-semibold">{{ $fmt($row->amount) }}</td>
+                <td class="px-4 py-3">{{ $voided ? 'Voided' : 'Posted' }}</td>
+                <td class="px-4 py-3">
+                  @if(!$voided)
+                    <form method="POST" action="{{ route('accounting.income.other.void', $row) }}" class="flex gap-2 items-center" onsubmit="return confirm('Void this other income? Bank and ledger will both reverse.')">
+                      @csrf
+                      <input name="reason" required maxlength="255" placeholder="Reason" class="border rounded px-2 py-1 text-xs w-40">
+                      <button class="text-xs px-2 py-1 border border-red-200 text-red-700 rounded">Void</button>
+                    </form>
+                  @endif
+                </td>
+              </tr>
+            @empty
+              <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No other income yet.</td></tr>
+            @endforelse
+          </tbody>
+        </table>
       </div>
     </div>
 

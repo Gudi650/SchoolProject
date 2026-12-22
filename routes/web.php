@@ -431,6 +431,7 @@ Route::post('/fee-settings' ,
 //route for income management
 Route::get('/income-management', [AccountantController::class, 'incomeHub'])->name('accounting.incomeManagement');
 Route::post('/income-management/other', [AccountantController::class, 'storeOtherIncome'])->name('accounting.income.other');
+Route::post('/income-management/other/{txn}/void', [AccountantController::class, 'voidOtherIncome'])->name('accounting.income.other.void');
 
 //route for enrollment income management
 Route::get('/enrollment-income', [AccountantController::class, 'enrollmentIncome'])->name('accounting.enrollmentIncome');
