@@ -615,6 +615,24 @@
                 }, 4000);
             }
 
+            const search = document.getElementById('proposal-search');
+            if (search) {
+                search.addEventListener('input', function () {
+                    const q = search.value.trim().toLowerCase();
+                    document.querySelectorAll('tbody tr').forEach(function (tr) {
+                        if (tr.classList.contains('js-loan-detail-row') || tr.querySelector('td[colspan]')) {
+                            return;
+                        }
+                        const show = !q || tr.innerText.toLowerCase().indexOf(q) !== -1;
+                        tr.classList.toggle('hidden', !show);
+                        const id = tr.querySelector('.js-loan-view-toggle')?.getAttribute('data-target');
+                        if (id && !show) {
+                            document.getElementById(id)?.classList.add('hidden');
+                        }
+                    });
+                });
+            }
+
             document.querySelectorAll('.js-loan-view-toggle').forEach(function (button) {
                 button.addEventListener('click', function () {
                     const targetId = button.getAttribute('data-target');

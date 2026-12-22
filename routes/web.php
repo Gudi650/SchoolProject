@@ -407,6 +407,9 @@ Route::get('/fee-structure' ,
 [feestructure::class, 'viewFeeStructure'])
 ->name('accounting.feeStructure');
 
+Route::get('/fee-structure/export', [feestructure::class, 'exportFeeStructure'])
+->name('accounting.feeStructure.export');
+
 //route to save fee structure
 Route::post('/fee-structure-save' , 
 [feestructure::class, 'savefeestructure'])

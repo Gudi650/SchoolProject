@@ -315,8 +315,6 @@
                     <i data-lucide="credit-card" class="w-4 h-4"></i>
                     Department Management
                   </a>
-                  <li>
-                  
                 </li>
               </ul>
             </div>

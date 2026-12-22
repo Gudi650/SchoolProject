@@ -228,6 +228,41 @@ class feestructure extends Controller
 
     }
 
+    public function exportFeeStructure()
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        $rows = ModelsFeeStructure::where('school_id', $schoolId)->with('classes')->get();
+
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Type', 'Classes', 'Tuition', 'Transport', 'Hostel', 'Library', 'Exam', 'Extra components', 'Total', 'Currency']);
+            foreach ($rows as $s) {
+                $extra = 0;
+                $bits = [];
+                foreach ($s->dynamic_attributes['all_components'] ?? [] as $c) {
+                    $amt = (float) ($c['amount'] ?? 0);
+                    $extra += $amt;
+                    $bits[] = ($c['name'] ?? 'extra').'='.$amt;
+                }
+                $total = (float) $s->tuition_fee + (float) $s->transport_fee + (float) $s->hostel_fee
+                    + (float) $s->library_fee + (float) $s->exam_fee + $extra;
+                fputcsv($out, [
+                    $s->for,
+                    $s->classes->pluck('name')->filter()->implode('; ') ?: ($s->for === 'general' ? 'All' : ''),
+                    $s->tuition_fee,
+                    $s->transport_fee,
+                    $s->hostel_fee,
+                    $s->library_fee,
+                    $s->exam_fee,
+                    implode('; ', $bits),
+                    $total,
+                    $s->currency,
+                ]);
+            }
+            fclose($out);
+        }, 'fee-structures-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv']);
+    }
+
     //get the fee structures of a school
     protected function getFeeStructures($schoolId)
     {

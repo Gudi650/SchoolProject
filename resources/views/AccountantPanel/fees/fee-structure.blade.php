@@ -10,10 +10,10 @@
         </div>
 
         <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-auto">
-          <button class="w-full sm:w-auto px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 hover:border-slate-300 transition-colors flex items-center gap-2 justify-center shadow-sm">
+          <a href="{{ route('accounting.feeStructure.export') }}" class="w-full sm:w-auto px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 hover:border-slate-300 transition-colors flex items-center gap-2 justify-center shadow-sm">
             <i data-lucide="download" class="w-4 h-4"></i>
             <span>Export</span>
-          </button>
+          </a>
 
           <a href="{{ route('accounting.feeSettings')}}" class="w-full sm:w-auto px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 hover:border-slate-300 transition-colors flex items-center gap-2 justify-center shadow-sm">
             <i data-lucide="settings" class="w-4 h-4"></i>
