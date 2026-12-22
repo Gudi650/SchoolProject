@@ -153,31 +153,10 @@ class AccountantSettings extends Controller
 
     public function saveLoanSettings(Request $request)
     {
-        $request->merge([
-            'enable_paye' => $request->boolean('enable_paye'),
-            'allow_override' => $request->boolean('allow_override'),
-            'warn_exceed_multiplier' => $request->boolean('warn_exceed_multiplier'),
-            'warn_exceed_duration' => $request->boolean('warn_exceed_duration'),
-            'notify_on_approval' => $request->boolean('notify_on_approval'),
-            'notify_on_deduction' => $request->boolean('notify_on_deduction'),
-            'notify_on_completion' => $request->boolean('notify_on_completion'),
-        ]);
-
         $validated = $request->validate([
             'max_loan_multiplier' => 'required|numeric|min:1|max:10',
             'min_interest_rate' => 'required|numeric|min:0|max:100',
-            'enable_paye' => 'boolean',
-            'approval_levels' => 'required|integer|min:1|max:5',
-            'allow_override' => 'boolean',
-            'warn_exceed_multiplier' => 'boolean',
-            'warn_exceed_duration' => 'boolean',
-            'notify_on_approval' => 'boolean',
-            'notify_on_deduction' => 'boolean',
-            'notify_on_completion' => 'boolean',
         ]);
-        foreach (['enable_paye', 'allow_override', 'warn_exceed_multiplier', 'warn_exceed_duration', 'notify_on_approval', 'notify_on_deduction', 'notify_on_completion'] as $flag) {
-            $validated[$flag] = $request->boolean($flag);
-        }
 
         $schoolId = $this->accountantContext->requireSchoolId();
         $validated['school_id'] = $schoolId;

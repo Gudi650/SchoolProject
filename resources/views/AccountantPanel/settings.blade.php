@@ -72,7 +72,7 @@
             <div class="grid sm:grid-cols-2 gap-3">
               <div><label class="text-sm">Max multiplier</label><input type="number" name="max_loan_multiplier" min="1" max="10" step="0.1" value="{{ old('max_loan_multiplier', $loan->max_loan_multiplier ?? 3) }}" required class="mt-1 w-full border rounded-lg px-3 py-2"></div>
               <div><label class="text-sm">Min interest % (BOT)</label><input type="number" name="min_interest_rate" step="0.01" value="{{ old('min_interest_rate', $loan->min_interest_rate ?? 5.75) }}" required class="mt-1 w-full border rounded-lg px-3 py-2"></div>
-              <div><label class="text-sm">Approval levels</label>
+              <div class="hidden"><label class="text-sm">Approval levels</label>
                 <select name="approval_levels" class="mt-1 w-full border rounded-lg px-3 py-2">
                   @for($i=1;$i<=5;$i++)<option value="{{ $i }}" @selected((int) old('approval_levels', $loan->approval_levels ?? 1) === $i)>{{ $i }}</option>@endfor
                 </select>
