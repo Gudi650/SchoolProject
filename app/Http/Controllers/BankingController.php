@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BankAccount;
 use App\Models\BankAudit;
 use App\Models\BankStatementImport;
+use App\Models\BankStatementLine;
 use App\Models\BankTransaction;
 use App\Services\AccountantContextService;
 use App\Services\BankingLedgerService;
@@ -30,7 +31,7 @@ class BankingController extends Controller
 
         $bankBalance = (float) $accounts->where('kind', 'bank')->sum('computed_balance');
         $cashBalance = (float) $accounts->where('kind', 'cash')->sum('computed_balance');
-        $pendingRecon = BankTransaction::where('school_id', $schoolId)->whereNull('reconciled_at')->count();
+        $pendingRecon = BankStatementLine::where('school_id', $schoolId)->whereNull('bank_transaction_id')->count();
         $todayDeposits = (float) BankTransaction::where('school_id', $schoolId)->where('type', 'credit')->whereDate('occurred_at', today())->sum('amount');
         $todayCount = (int) BankTransaction::where('school_id', $schoolId)->where('type', 'credit')->whereDate('occurred_at', today())->count();
 

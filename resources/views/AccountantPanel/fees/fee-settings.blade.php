@@ -160,7 +160,7 @@
                         @foreach ($feeStructures as $structure)
 
                             {{-- now check for other table columns if they exists and display their contents --}}
-                            @foreach (['tuition_fee' => 'Tution Fee', 'transport_fee' => 'Transport Fee', 'library_fee' => 'Library Fee', 'exam_fee' => 'Exam Fee', 'hostel_fee' => 'Hostel Fee'] as $field => $label)
+                            @foreach (['tuition_fee' => 'Tuition Fee', 'transport_fee' => 'Transport Fee', 'library_fee' => 'Library Fee', 'exam_fee' => 'Exam Fee', 'hostel_fee' => 'Hostel Fee'] as $field => $label)
 
                                 {{-- check if the fee structure is in the core components --}}
                                 @if($structure->$field)

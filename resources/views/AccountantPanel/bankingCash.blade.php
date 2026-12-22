@@ -44,7 +44,7 @@
       <div class="bg-white rounded-xl p-6 border border-slate-200">
         <p class="text-sm text-slate-600 mb-1">Pending Reconciliation</p>
         <p class="text-2xl font-bold text-slate-900">{{ $pendingRecon ?? 0 }}</p>
-        <p class="text-sm text-amber-600 mt-2">Requires attention</p>
+        <p class="text-sm {{ ($pendingRecon ?? 0) > 0 ? 'text-amber-600' : 'text-slate-600' }} mt-2">{{ ($pendingRecon ?? 0) > 0 ? 'Statement lines not in the books' : 'No leftover statement lines' }}</p>
       </div>
     </div>
 
