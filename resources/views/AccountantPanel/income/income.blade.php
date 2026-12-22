@@ -49,7 +49,7 @@
           <p class="text-xs sm:text-sm text-slate-600">Total Income (YTD)</p>
         </div>
         <p class="text-xl sm:text-2xl font-bold text-slate-900">{{ $fmt($ytd ?? 0) }}</p>
-        <p class="text-xs sm:text-sm text-green-600 mt-2">Fees {{ $fmt($feesYtd ?? 0) }} · Invoices {{ $fmt($invoiceYtd ?? 0) }}</p>
+        <p class="text-xs sm:text-sm text-green-600 mt-2">Fees {{ $fmt($feesYtd ?? 0) }} · Invoices {{ $fmt($invoiceYtd ?? 0) }} · Other {{ $fmt($otherYtd ?? 0) }}</p>
       </div>
       <div class="bg-white rounded-xl p-4 border border-indigo-100 shadow-sm">
         <div class="flex items-center gap-3 mb-2">
@@ -59,7 +59,7 @@
           <p class="text-xs sm:text-sm text-slate-600">Collected (MTD)</p>
         </div>
         <p class="text-xl sm:text-2xl font-bold text-slate-900">{{ $fmt($mtd ?? 0) }}</p>
-        <p class="text-xs sm:text-sm text-slate-600 mt-2">{{ now()->format('F') }}</p>
+        <p class="text-xs sm:text-sm text-slate-600 mt-2">{{ now()->format('F') }} · Other {{ $fmt($otherMtd ?? 0) }}</p>
       </div>
       <div class="bg-white rounded-xl p-4 border border-green-100 shadow-sm">
         <div class="flex items-center gap-3 mb-2">

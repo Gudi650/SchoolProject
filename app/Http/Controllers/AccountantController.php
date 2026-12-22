@@ -531,8 +531,10 @@ class AccountantController extends Controller
         $feesMtd = $schoolId ? (float) $pay()->where('paid_at', '>=', $monthStart)->sum('amount') : 0;
         $invoiceYtd = $schoolId ? Invoice::otherCredits($schoolId, $yearStart) : 0;
         $invoiceMtd = $schoolId ? Invoice::otherCredits($schoolId, $monthStart) : 0;
-        $ytd = $feesYtd + $invoiceYtd;
-        $mtd = $feesMtd + $invoiceMtd;
+        $otherYtd = $schoolId ? $this->otherIncomeNet($schoolId, $yearStart) : 0;
+        $otherMtd = $schoolId ? $this->otherIncomeNet($schoolId, $monthStart) : 0;
+        $ytd = $feesYtd + $invoiceYtd + $otherYtd;
+        $mtd = $feesMtd + $invoiceMtd + $otherMtd;
         $structures = $schoolId ? FeeStructure::where('school_id', $schoolId)->get() : collect();
         $feeParts = [
             'Tuition Fee' => (float) $structures->sum('tuition_fee'),
@@ -558,7 +560,9 @@ class AccountantController extends Controller
             $start = now()->subMonths($i)->startOfMonth();
             $end = now()->subMonths($i)->endOfMonth();
             $total = $schoolId
-                ? (float) $pay()->whereBetween('paid_at', [$start, $end])->sum('amount') + Invoice::otherCredits($schoolId, $start, $end)
+                ? (float) $pay()->whereBetween('paid_at', [$start, $end])->sum('amount')
+                    + Invoice::otherCredits($schoolId, $start, $end)
+                    + $this->otherIncomeNet($schoolId, $start, $end)
                 : 0;
             $trend[] = ['label' => $start->format('M'), 'total' => $total];
             $trendMax = max($trendMax, $total);
@@ -629,7 +633,7 @@ class AccountantController extends Controller
         return view('AccountantPanel.income.income', compact(
             'schoolId', 'ytd', 'mtd', 'feeParts', 'feeConfigured', 'students', 'paidStudents',
             'pendingEnroll', 'matched', 'unmatched', 'pendingAmt', 'efficiency', 'reconPct',
-            'trend', 'trendMax', 'units', 'recent', 'lowUnits', 'payCount', 'feesYtd', 'invoiceYtd', 'accounts',
+            'trend', 'trendMax', 'units', 'recent', 'lowUnits', 'payCount', 'feesYtd', 'invoiceYtd', 'otherYtd', 'otherMtd', 'accounts',
             'otherIncomes', 'otherVoidIds'
         ));
     }
@@ -677,5 +681,19 @@ class AccountantController extends Controller
         ]);
 
         return back()->with('success', 'Other income voided.');
+    }
+
+    private function otherIncomeNet(int $schoolId, $from, $to = null): float
+    {
+        $q = BankTransaction::where('school_id', $schoolId)->where('source', 'other_income');
+        if ($to) {
+            $q->whereBetween('occurred_at', [$from, $to]);
+        } else {
+            $q->where('occurred_at', '>=', $from);
+        }
+        $credits = (float) (clone $q)->where('type', 'credit')->sum('amount');
+        $debits = (float) (clone $q)->where('type', 'debit')->sum('amount');
+
+        return round($credits - $debits, 2);
     }
 }
