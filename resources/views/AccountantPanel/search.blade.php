@@ -32,7 +32,7 @@
         <h2 class="px-4 py-3 font-semibold border-b bg-slate-50">Invoices ({{ $invoices->count() }})</h2>
         <div class="divide-y">
           @forelse($invoices as $inv)
-            <a href="{{ route('accounting.invoiceManagement') }}" class="block px-4 py-3 hover:bg-indigo-50">
+            <a href="{{ route('accounting.printInvoice', $inv->id) }}" class="block px-4 py-3 hover:bg-indigo-50">
               <p class="font-medium">{{ $inv->invoice_number }} · {{ $inv->partyName() }}</p>
               <p class="text-xs text-slate-500">{{ ucfirst($inv->status) }} · {{ $fmt($inv->total) }}</p>
             </a>
