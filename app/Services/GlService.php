@@ -30,6 +30,7 @@ class GlService
         'asset_purchase' => '1500',
         'asset_disposal' => '6100',
         'other_income' => '4020',
+        'admission_payment' => '4030',
         'paye_remittance' => '2100',
         'nssf_remittance' => '2110',
         'psssf_remittance' => '2120',
@@ -265,12 +266,13 @@ class GlService
         $fees = $net('4000', true)[1] - $net('4000', true)[0];
         $invoiceOther = $net('4010', true)[1] - $net('4010', true)[0];
         $otherIncome = $net('4020', true)[1] - $net('4020', true)[0];
+        $admissionIncome = $net('4030', true)[1] - $net('4030', true)[0];
         $disposalGain = $net('6100', true)[1] - $net('6100', true)[0];
         $payroll = $net('5100', true)[0] - $net('5100', true)[1];
         $expensesPaid = $net('5000', true)[0] - $net('5000', true)[1];
         $depreciation = $net('5200', true)[0] - $net('5200', true)[1];
         $loansOut = $net('1200', true)[0];
-        $income = $fees + $invoiceOther + $otherIncome + $disposalGain;
+        $income = $fees + $invoiceOther + $otherIncome + $admissionIncome + $disposalGain;
         $expensesAll = $expensesPaid + $depreciation;
         $out = $expensesPaid + $payroll;
         $surplus = $income - $expensesAll - $payroll;
@@ -331,6 +333,7 @@ class GlService
             'fees' => $fees,
             'invoiceOther' => $invoiceOther,
             'otherIncome' => $otherIncome,
+            'admissionIncome' => $admissionIncome,
             'disposalGain' => $disposalGain,
             'income' => $income,
             'payroll' => $payroll,
@@ -369,7 +372,7 @@ class GlService
                 ->whereHas('journal', fn ($j) => $j->where('school_id', $schoolId)->whereBetween('posted_on', [$start->toDateString(), $end->toDateString()]))
                 ->sum($col);
         };
-        $in = $sum('4000', 'credit') + $sum('4010', 'credit') + $sum('4020', 'credit');
+        $in = $sum('4000', 'credit') + $sum('4010', 'credit') + $sum('4020', 'credit') + $sum('4030', 'credit');
         $out = $sum('5000', 'debit') + $sum('5100', 'debit');
 
         return [$in, $out];

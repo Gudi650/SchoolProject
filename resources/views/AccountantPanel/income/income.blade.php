@@ -98,13 +98,13 @@
         <div>
           <h2 class="text-base sm:text-lg font-semibold text-slate-900 flex items-center gap-2">
             <span class="w-1 h-6 bg-indigo-600 rounded"></span>
-            Admission money snapshot
+            Admission finance snapshot
           </h2>
-          <p class="text-xs sm:text-sm text-slate-600 mt-1">Admission applications for this school. Payment of admission money is not recorded yet.</p>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">Admission amount, receipts, and unpaid students.</p>
         </div>
         <a href="{{ route('accounting.enrollmentIncome') }}" class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2 w-full sm:w-auto justify-center sm:justify-start">
           <i data-lucide="external-link" class="w-4 h-4"></i>
-          Open admission money
+          Open admission finance
         </a>
       </div>
 

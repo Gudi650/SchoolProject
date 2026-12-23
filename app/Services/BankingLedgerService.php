@@ -76,6 +76,24 @@ class BankingLedgerService
         ]);
     }
 
+    public function postFromAdmission(int $schoolId, $payment, ?BankAccount $account = null): void
+    {
+        $account ??= $this->accountForMethod($schoolId, $payment->payment_method);
+        if (! $account) {
+            return;
+        }
+        if (BankTransaction::where('source', 'admission_payment')->where('source_id', $payment->id)->exists()) {
+            return;
+        }
+        $this->post($schoolId, $account, 'credit', (float) $payment->amount, [
+            'description' => 'Admission money',
+            'reference' => $payment->reference,
+            'source' => 'admission_payment',
+            'source_id' => $payment->id,
+            'occurred_at' => $payment->paid_at,
+        ]);
+    }
+
     public function postFromExpense(int $schoolId, $expense, ?BankAccount $account = null): void
     {
         if (($expense->status ?? '') !== 'paid' || empty($expense->payment_method)) {

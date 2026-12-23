@@ -27,6 +27,7 @@
       <tr><td>Income</td><td class="r">{{ $fmt($income) }}</td></tr>
       <tr><td>Fees</td><td class="r">{{ $fmt($fees) }}</td></tr>
       <tr><td>Other invoices</td><td class="r">{{ $fmt($invoiceOther) }}</td></tr>
+      <tr><td>Admission money</td><td class="r">{{ $fmt($admissionIncome ?? 0) }}</td></tr>
       <tr><td>Donations / grants / other</td><td class="r">{{ $fmt($otherIncome ?? 0) }}</td></tr>
       <tr><td>Asset disposal gain / (loss)</td><td class="r">{{ $fmt($disposalGain ?? 0) }}</td></tr>
       <tr><td>Cash outflows</td><td class="r">{{ $fmt($out) }}</td></tr>
@@ -41,6 +42,7 @@
       <tr><td class="b" colspan="2">Revenue</td></tr>
       <tr><td>Fee collections</td><td class="r">{{ $fmt($fees) }}</td></tr>
       <tr><td>Other invoices</td><td class="r">{{ $fmt($invoiceOther) }}</td></tr>
+      <tr><td>Admission money</td><td class="r">{{ $fmt($admissionIncome ?? 0) }}</td></tr>
       <tr><td>Donations / grants / other</td><td class="r">{{ $fmt($otherIncome ?? 0) }}</td></tr>
       <tr><td>Asset disposal gain / (loss)</td><td class="r">{{ $fmt($disposalGain ?? 0) }}</td></tr>
       <tr><td class="b">Total revenue</td><td class="r b">{{ $fmt($income) }}</td></tr>
@@ -56,6 +58,7 @@
     <table>
       <tr><td>Fee collections</td><td class="r">{{ $fmt($fees) }}</td></tr>
       <tr><td>Other invoices</td><td class="r">{{ $fmt($invoiceOther) }}</td></tr>
+      <tr><td>Admission money</td><td class="r">{{ $fmt($admissionIncome ?? 0) }}</td></tr>
       <tr><td>Donations / grants / other</td><td class="r">{{ $fmt($otherIncome ?? 0) }}</td></tr>
       <tr><td>Asset disposal gain / (loss)</td><td class="r">{{ $fmt($disposalGain ?? 0) }}</td></tr>
       <tr><td class="b">Cash in</td><td class="r b">{{ $fmt($income) }}</td></tr>

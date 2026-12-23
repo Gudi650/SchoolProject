@@ -441,6 +441,8 @@ Route::post('/income-management/other/{txn}/void', [AccountantController::class,
 
 //route for enrollment income management
 Route::get('/enrollment-income', [AccountantController::class, 'enrollmentIncome'])->name('accounting.enrollmentIncome');
+Route::post('/enrollment-income/amount', [AccountantController::class, 'saveAdmissionFee'])->name('accounting.admissionFee.save');
+Route::post('/enrollment-income/pay', [AccountantController::class, 'storeAdmissionPayment'])->name('accounting.admissionPay.store');
 
 
 ////////////////////////////////////////////////////////////////////////////

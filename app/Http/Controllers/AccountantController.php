@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AdmissionPayment;
 use App\Models\BankAccount;
 use App\Models\Expense;
 use App\Models\FeePayment;
@@ -10,6 +11,7 @@ use App\Models\LoanApplication;
 use App\Models\PayrollConfigurations;
 use App\Models\PayrollRun;
 use App\Models\School;
+use App\Models\SchoolAdmissionFee;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\BankTransaction;
@@ -496,28 +498,76 @@ class AccountantController extends Controller
     public function enrollmentIncome()
     {
         $schoolId = $this->accountantContext->resolveSchoolId();
-
-        $details = $schoolId
-            ? studentEnrollDetails::with('studentEnrollment')
-                ->whereHas('studentEnrollment', fn ($q) => $q->where('school_id', $schoolId))
-                ->latest()
-                ->get()
+        $expected = $schoolId
+            ? (float) (SchoolAdmissionFee::where('school_id', $schoolId)->value('amount') ?? 0)
+            : 0;
+        $payments = $schoolId
+            ? AdmissionPayment::with('student')->where('school_id', $schoolId)->latest('paid_at')->limit(50)->get()
             : collect();
-
-        $pending = $details->where('status', 'pending')->values();
-        $byGrade = $pending
-            ->groupBy(fn ($detail) => $detail->grade_applied_for ?: 'Unspecified')
-            ->map->count()
-            ->sortDesc();
-
+        $paidMap = $schoolId
+            ? AdmissionPayment::where('school_id', $schoolId)->selectRaw('student_id, SUM(amount) as total')->groupBy('student_id')->pluck('total', 'student_id')
+            : collect();
+        $students = $schoolId
+            ? Student::where('school_id', $schoolId)->orderBy('fname')->orderBy('lname')->get()
+            : collect();
+        $unpaid = $expected > 0
+            ? $students->filter(fn ($s) => (float) ($paidMap[$s->id] ?? 0) + 0.009 < $expected)->values()
+            : collect();
+        $accounts = $schoolId
+            ? BankAccount::where('school_id', $schoolId)->orderBy('kind')->orderBy('name')->get()
+            : collect();
         $stats = [
-            'pending' => $pending->count(),
-            'approved' => $details->where('status', 'approved')->count(),
-            'rejected' => $details->where('status', 'rejected')->count(),
-            'total' => $details->count(),
+            'expected' => $expected,
+            'collected' => (float) $payments->sum('amount'),
+            'count' => $schoolId ? AdmissionPayment::where('school_id', $schoolId)->count() : 0,
+            'unpaid' => $unpaid->count(),
         ];
 
-        return view('AccountantPanel.income.enrollmentIncome', compact('schoolId', 'pending', 'byGrade', 'stats'));
+        return view('AccountantPanel.income.enrollmentIncome', compact(
+            'schoolId', 'expected', 'payments', 'students', 'unpaid', 'paidMap', 'accounts', 'stats'
+        ));
+    }
+
+    public function saveAdmissionFee(Request $request)
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        $data = $request->validate(['amount' => 'required|numeric|min:0']);
+        SchoolAdmissionFee::updateOrCreate(['school_id' => $schoolId], ['amount' => $data['amount']]);
+
+        return back()->with('success', 'Admission amount saved.');
+    }
+
+    public function storeAdmissionPayment(Request $request)
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        $validated = $request->validate([
+            'student_id' => 'required|exists:students,id',
+            'amount' => 'required|numeric|min:0.01',
+            'payment_method' => 'required|in:cash,mobile,bank',
+            'bank_account_id' => 'required|exists:bank_accounts,id',
+            'reference' => 'nullable|string|max:100',
+            'notes' => 'nullable|string|max:500',
+            'paid_at' => 'required|date',
+        ]);
+        $kind = $this->ledger->kindForMethod($validated['payment_method']);
+        $account = BankAccount::where('school_id', $schoolId)->where('kind', $kind)->where('id', $validated['bank_account_id'])->first();
+        if (! $account) {
+            return back()->withErrors(['bank_account_id' => 'Select an account that matches this payment method.'])->withInput();
+        }
+        $student = Student::where('id', $validated['student_id'])->where('school_id', $schoolId)->firstOrFail();
+        $payment = AdmissionPayment::create([
+            'school_id' => $schoolId,
+            'student_id' => $student->id,
+            'amount' => $validated['amount'],
+            'payment_method' => $validated['payment_method'],
+            'reference' => $validated['reference'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+            'paid_at' => $validated['paid_at'],
+            'recorded_by' => Auth::id(),
+        ]);
+        $this->ledger->postFromAdmission($schoolId, $payment, $account);
+
+        return back()->with('success', 'Admission payment recorded.');
     }
 
     public function incomeHub()
