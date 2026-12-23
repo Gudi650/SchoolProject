@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AdmissionPayment extends Model
 {
     protected $fillable = [
-        'school_id', 'student_id', 'amount', 'payment_method', 'reference', 'notes', 'paid_at', 'recorded_by',
+        'school_id', 'student_id', 'student_enroll_detail_id', 'amount', 'payment_method', 'reference', 'notes', 'paid_at', 'recorded_by',
     ];
 
     protected $casts = [
@@ -19,5 +19,10 @@ class AdmissionPayment extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);
+    }
+
+    public function applicant(): BelongsTo
+    {
+        return $this->belongsTo(studentEnrollDetails::class, 'student_enroll_detail_id');
     }
 }

@@ -1,14 +1,14 @@
 @php $fmt = fn ($n) => money_format_app($n); @endphp
 
 <x-Account-sidebar>
-  <x-slot name="title">Admission finance</x-slot>
+  <x-slot name="title">Interview Applicants Finance</x-slot>
 
   <main class="p-4 sm:p-6 bg-slate-50 min-h-screen">
     <div class="mb-6 rounded-lg border border-indigo-100 bg-indigo-50 px-4 sm:px-6 py-4">
       <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
         <div>
-          <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Admission finance</h1>
-          <p class="text-xs sm:text-sm text-slate-700 mt-1">Admission money only — not school fees. Posts to GL 4030.</p>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Interview Applicants finance</h1>
+          <p class="text-xs sm:text-sm text-slate-700 mt-1">Interview applicants only — not students. Posts to GL 4030.</p>
         </div>
         <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <button type="button" onclick="document.getElementById('admAmountModal').classList.remove('hidden')" class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100">Set amount</button>
@@ -25,7 +25,7 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
       <div class="bg-white rounded-xl p-4 border border-indigo-100 shadow-sm">
-        <p class="text-xs text-slate-600">Expected per student</p>
+        <p class="text-xs text-slate-600">Expected per applicant</p>
         <p class="text-xl font-bold text-slate-900 mt-2">{{ $fmt($stats['expected'] ?? 0) }}</p>
       </div>
       <div class="bg-white rounded-xl p-4 border border-green-100 shadow-sm">
@@ -34,7 +34,7 @@
         <p class="text-xs text-slate-500 mt-1">{{ number_format($stats['count'] ?? 0) }} receipt(s)</p>
       </div>
       <div class="bg-white rounded-xl p-4 border border-amber-100 shadow-sm">
-        <p class="text-xs text-slate-600">Unpaid students</p>
+        <p class="text-xs text-slate-600">Unpaid applicants</p>
         <p class="text-xl font-bold text-slate-900 mt-2">{{ number_format($stats['unpaid'] ?? 0) }}</p>
       </div>
     </div>
@@ -46,7 +46,7 @@
           <thead class="bg-indigo-50 border-b border-indigo-100">
             <tr>
               <th class="px-4 py-3 font-medium text-indigo-900">Date</th>
-              <th class="px-4 py-3 font-medium text-indigo-900">Student</th>
+              <th class="px-4 py-3 font-medium text-indigo-900">Applicant</th>
               <th class="px-4 py-3 font-medium text-indigo-900">Amount</th>
               <th class="px-4 py-3 font-medium text-indigo-900">Method</th>
               <th class="px-4 py-3 font-medium text-indigo-900">Ref</th>
@@ -56,13 +56,13 @@
             @forelse($payments ?? [] as $p)
               <tr>
                 <td class="px-4 py-3">{{ optional($p->paid_at)->format('Y-m-d') }}</td>
-                <td class="px-4 py-3">{{ trim(($p->student->fname ?? '').' '.($p->student->lname ?? '')) ?: '—' }}</td>
+                <td class="px-4 py-3">{{ trim(($p->applicant->studentEnrollment->fname ?? '').' '.($p->applicant->studentEnrollment->lname ?? '')) ?: '—' }}</td>
                 <td class="px-4 py-3 font-semibold">{{ $fmt($p->amount) }}</td>
                 <td class="px-4 py-3">{{ ucfirst($p->payment_method) }}</td>
                 <td class="px-4 py-3">{{ $p->reference ?: '—' }}</td>
               </tr>
             @empty
-              <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No admission payments yet.</td></tr>
+              <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No Interview Applicants payments yet.</td></tr>
             @endforelse
           </tbody>
         </table>
@@ -75,21 +75,21 @@
         <table class="w-full text-left text-sm">
           <thead class="bg-indigo-50 border-b border-indigo-100">
             <tr>
-              <th class="px-4 py-3 font-medium text-indigo-900">Student</th>
+              <th class="px-4 py-3 font-medium text-indigo-900">Applicant</th>
               <th class="px-4 py-3 font-medium text-indigo-900">Paid</th>
               <th class="px-4 py-3 font-medium text-indigo-900">Remaining</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            @forelse($unpaid ?? [] as $s)
-              @php $paid = (float) (($paidMap[$s->id] ?? 0)); @endphp
+            @forelse($unpaid ?? [] as $a)
+              @php $paid = (float) (($paidMap[$a->id] ?? 0)); @endphp
               <tr>
-                <td class="px-4 py-3">{{ trim($s->fname.' '.$s->lname) }}</td>
+                <td class="px-4 py-3">{{ trim(($a->studentEnrollment->fname ?? '').' '.($a->studentEnrollment->lname ?? '')) ?: '—' }}</td>
                 <td class="px-4 py-3">{{ $fmt($paid) }}</td>
                 <td class="px-4 py-3">{{ $fmt(max(0, ($expected ?? 0) - $paid)) }}</td>
               </tr>
             @empty
-              <tr><td colspan="3" class="px-4 py-8 text-center text-slate-500">{{ ($expected ?? 0) > 0 ? 'Everyone has met the expected admission amount.' : 'Set an admission amount first.' }}</td></tr>
+              <tr><td colspan="3" class="px-4 py-8 text-center text-slate-500">{{ ($expected ?? 0) > 0 ? 'Everyone has met the expected Interview Applicants amount.' : 'Set an Interview Applicants amount first.' }}</td></tr>
             @endforelse
           </tbody>
         </table>
@@ -97,11 +97,11 @@
     </div>
   </main>
 
-  <div id="admAmountModal" class="fixed inset-0 z-50 {{ $errors->any() && !old('student_id') ? '' : 'hidden' }}">
+  <div id="admAmountModal" class="fixed inset-0 z-50 {{ $errors->any() && !old('applicant_id') ? '' : 'hidden' }}">
     <div class="absolute inset-0 bg-slate-900/40" onclick="this.parentElement.classList.add('hidden')"></div>
     <form method="POST" action="{{ route('accounting.admissionFee.save') }}" class="relative mx-auto mt-16 w-full max-w-md bg-white rounded-xl p-6 space-y-3">
       @csrf
-      <h2 class="font-semibold text-lg">Set admission amount</h2>
+      <h2 class="font-semibold text-lg">Set Interview Applicants amount</h2>
       <p class="text-xs text-slate-500">Same expected amount for every student at this school.</p>
       <input type="number" name="amount" step="0.01" min="0" required value="{{ old('amount', $expected ?? 0) }}" class="w-full border rounded-lg px-3 py-2">
       <div class="flex justify-end gap-2">
@@ -115,8 +115,8 @@
     <div class="absolute inset-0 bg-slate-900/40" onclick="this.parentElement.classList.add('hidden')"></div>
     <form method="POST" action="{{ route('accounting.admissionPay.import') }}" enctype="multipart/form-data" class="relative mx-auto mt-16 w-full max-w-md bg-white rounded-xl p-6 space-y-3">
       @csrf
-      <h2 class="font-semibold text-lg">Import admission payments</h2>
-      <p class="text-xs text-slate-500">Use the template (real student ids already filled). Only change amount / method (cash, mobile, bank) / date. Delete rows you are not paying.</p>
+      <h2 class="font-semibold text-lg">Import Interview Applicants payments</h2>
+      <p class="text-xs text-slate-500">Template lists unpaid interview applicants (not students). Keep applicant_id. Change amount / method (cash, mobile, bank) / date only.</p>
       <a href="{{ route('accounting.admissionPay.template') }}" class="inline-block px-3 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-lg">Download template</a>
       <input type="file" name="file" accept=".csv,.txt" required class="w-full text-sm">
       <div class="flex justify-end gap-2">
@@ -126,15 +126,15 @@
     </form>
   </div>
 
-  <div id="admPayModal" class="fixed inset-0 z-50 {{ old('student_id') ? '' : 'hidden' }}">
+  <div id="admPayModal" class="fixed inset-0 z-50 {{ old('applicant_id') ? '' : 'hidden' }}">
     <div class="absolute inset-0 bg-slate-900/40" onclick="this.parentElement.classList.add('hidden')"></div>
     <form method="POST" action="{{ route('accounting.admissionPay.store') }}" class="relative mx-auto mt-12 w-full max-w-md bg-white rounded-xl p-6 space-y-3 max-h-[90vh] overflow-y-auto">
       @csrf
-      <h2 class="font-semibold text-lg">Record admission payment</h2>
-      <select name="student_id" required class="w-full border rounded-lg px-3 py-2">
-        <option value="">Student</option>
-        @foreach($students ?? [] as $s)
-          <option value="{{ $s->id }}" @selected(old('student_id') == $s->id)>{{ trim($s->fname.' '.$s->lname) }}</option>
+      <h2 class="font-semibold text-lg">Record Interview Applicants payment</h2>
+      <select name="applicant_id" required class="w-full border rounded-lg px-3 py-2">
+        <option value="">Interview applicant</option>
+        @foreach($applicants ?? [] as $a)
+          <option value="{{ $a->id }}" @selected(old('applicant_id') == $a->id)>{{ trim(($a->studentEnrollment->fname ?? '').' '.($a->studentEnrollment->lname ?? '')) }} ({{ $a->status }})</option>
         @endforeach
       </select>
       <input type="number" name="amount" step="0.01" min="0.01" required placeholder="Amount" value="{{ old('amount', ($expected ?? 0) > 0 ? $expected : '') }}" class="w-full border rounded-lg px-3 py-2">

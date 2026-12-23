@@ -118,7 +118,7 @@
           <p class="text-lg font-semibold text-slate-900 mt-1">{{ number_format($paidStudents ?? 0) }}</p>
         </div>
         <div class="rounded-lg border border-slate-200 p-3">
-          <p class="text-xs text-slate-500">Expected / student</p>
+          <p class="text-xs text-slate-500">Expected / applicant</p>
           <p class="text-lg font-semibold text-slate-900 mt-1">{{ $fmt($admissionExpected ?? 0) }}</p>
         </div>
         <div class="rounded-lg border border-slate-200 p-3">
@@ -127,7 +127,7 @@
         </div>
         <div class="rounded-lg border border-slate-200 p-3">
           <p class="text-xs text-slate-500">Admission unpaid</p>
-          <p class="text-lg font-semibold text-amber-600 mt-1">{{ number_format($admissionUnpaid ?? 0) }} students</p>
+          <p class="text-lg font-semibold text-amber-600 mt-1">{{ number_format($admissionUnpaid ?? 0) }} applicants</p>
         </div>
         <div class="hidden rounded-lg border border-slate-200 p-3">
           <p class="text-xs text-slate-500">Pending applications</p>
