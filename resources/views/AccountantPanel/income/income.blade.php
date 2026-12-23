@@ -14,7 +14,7 @@
       <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
         <div>
           <h1 class="text-xl sm:text-2xl font-bold text-slate-900">School Income Overview</h1>
-          <p class="text-xs sm:text-sm text-slate-700 mt-1">Whole-school collections, enrollment income, and reconciliation.</p>
+          <p class="text-xs sm:text-sm text-slate-700 mt-1">Whole-school collections, admission money, and reconciliation.</p>
         </div>
         <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 pt-3">
           <a href="{{ route('accounting.enrollmentIncome') }}" class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2 shadow-sm w-full sm:w-auto justify-center">
@@ -98,13 +98,13 @@
         <div>
           <h2 class="text-base sm:text-lg font-semibold text-slate-900 flex items-center gap-2">
             <span class="w-1 h-6 bg-indigo-600 rounded"></span>
-            Enrollment Income Snapshot
+            Admission money snapshot
           </h2>
-          <p class="text-xs sm:text-sm text-slate-600 mt-1">Student-wise enrollment collections are managed in a dedicated tracker and rolled up here.</p>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">Admission applications for this school. Payment of admission money is not recorded yet.</p>
         </div>
         <a href="{{ route('accounting.enrollmentIncome') }}" class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2 w-full sm:w-auto justify-center sm:justify-start">
           <i data-lucide="external-link" class="w-4 h-4"></i>
-          Open Enrollment Income
+          Open admission money
         </a>
       </div>
 
@@ -113,15 +113,15 @@
           <p class="text-xs text-slate-500">Collected (Cycle)</p>
           <p class="text-lg font-semibold text-slate-900 mt-1">{{ $fmt($mtd ?? 0) }}</p>
         </div>
-        <div class="rounded-lg border border-slate-200 p-3">
+        <div class="hidden rounded-lg border border-slate-200 p-3">
           <p class="text-xs text-slate-500">Fully Paid Students</p>
           <p class="text-lg font-semibold text-slate-900 mt-1">{{ number_format($paidStudents ?? 0) }}</p>
         </div>
         <div class="rounded-lg border border-slate-200 p-3">
-          <p class="text-xs text-slate-500">Pending Enrollment Dues</p>
+          <p class="text-xs text-slate-500">Pending applications</p>
           <p class="text-lg font-semibold text-amber-600 mt-1">{{ number_format($pendingEnroll ?? 0) }} pending</p>
         </div>
-        <div class="rounded-lg border border-slate-200 p-3">
+        <div class="hidden rounded-lg border border-slate-200 p-3">
           <p class="text-xs text-slate-500">Overdue Cases</p>
           <p class="text-lg font-semibold text-red-600 mt-1">{{ number_format(max(0, ($students ?? 0) - ($paidStudents ?? 0))) }} Students</p>
         </div>

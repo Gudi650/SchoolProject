@@ -69,7 +69,7 @@
         </a>
         <a href="{{ route('accounting.createInvoice', ['preset' => 'Other invoices']) }}" class="p-4 bg-white border border-indigo-200 rounded-lg hover:bg-indigo-50">
           <h3 class="font-semibold text-slate-900">Other invoices</h3>
-          <p class="text-sm text-slate-600">Non-student invoice (rental, services, etc.)</p>
+          <p class="text-sm text-slate-600">Non-student invoice (rental, services, etc.). Gifts with no bill: Income → Other income.</p>
         </a>
       </div>
     </div>

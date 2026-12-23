@@ -6,14 +6,14 @@
 @endphp
 
 <x-Account-sidebar>
-  <x-slot name="title">Enrollment Income</x-slot>
+  <x-slot name="title">Admission money</x-slot>
 
   <main class="p-4 sm:p-6 bg-slate-50 min-h-screen">
     <div class="mb-6 rounded-lg border border-indigo-100 bg-indigo-50 px-4 sm:px-6 py-4">
       <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
         <div>
-          <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Enrollment Income</h1>
-          <p class="text-xs sm:text-sm text-slate-700 mt-1">Read-only view of enrollment applications for this school</p>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Admission money</h1>
+          <p class="text-xs sm:text-sm text-slate-700 mt-1">Read-only view of admission applications. Admission payments are not recorded yet.</p>
         </div>
         <a href="{{ route('accounting.incomeManagement') }}" class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors flex items-center gap-2 justify-center w-full sm:w-auto">
           <i data-lucide="arrow-left" class="w-4 h-4"></i>
