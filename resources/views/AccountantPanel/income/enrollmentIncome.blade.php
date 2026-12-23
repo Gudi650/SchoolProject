@@ -10,9 +10,13 @@
           <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Admission finance</h1>
           <p class="text-xs sm:text-sm text-slate-700 mt-1">Admission money only — not school fees. Posts to GL 4030.</p>
         </div>
-        <a href="{{ route('accounting.incomeManagement') }}" class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors flex items-center gap-2 justify-center w-full sm:w-auto">
-          Back to income
-        </a>
+        <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <button type="button" onclick="document.getElementById('admAmountModal').classList.remove('hidden')" class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100">Set amount</button>
+          <button type="button" onclick="document.getElementById('admPayModal').classList.remove('hidden')" class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Record payment</button>
+          <a href="{{ route('accounting.admissionPay.template') }}" class=" hidden px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 text-center">Download template</a>
+          <button type="button" onclick="document.getElementById('admCsvModal').classList.remove('hidden')" class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100">Import CSV</button>
+          <a href="{{ route('accounting.incomeManagement') }}" class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 text-center">Back to income</a>
+        </div>
       </div>
     </div>
 
@@ -33,47 +37,6 @@
         <p class="text-xs text-slate-600">Unpaid students</p>
         <p class="text-xl font-bold text-slate-900 mt-2">{{ number_format($stats['unpaid'] ?? 0) }}</p>
       </div>
-    </div>
-
-    <div class="grid lg:grid-cols-2 gap-6 mb-6">
-      <form method="POST" action="{{ route('accounting.admissionFee.save') }}" class="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
-        @csrf
-        <h2 class="font-semibold text-slate-900">Set admission amount</h2>
-        <p class="text-xs text-slate-500">Same expected amount for every student at this school.</p>
-        <input type="number" name="amount" step="0.01" min="0" required value="{{ old('amount', $expected ?? 0) }}" class="w-full border rounded-lg px-3 py-2">
-        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Save amount</button>
-      </form>
-
-      <form method="POST" action="{{ route('accounting.admissionPay.store') }}" class="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
-        @csrf
-        <h2 class="font-semibold text-slate-900">Record admission payment</h2>
-        <select name="student_id" required class="w-full border rounded-lg px-3 py-2">
-          <option value="">Student</option>
-          @foreach($students ?? [] as $s)
-            <option value="{{ $s->id }}" @selected(old('student_id') == $s->id)>{{ trim($s->fname.' '.$s->lname) }}</option>
-          @endforeach
-        </select>
-        <input type="number" name="amount" step="0.01" min="0.01" required placeholder="Amount" value="{{ old('amount', ($expected ?? 0) > 0 ? $expected : '') }}" class="w-full border rounded-lg px-3 py-2">
-        <select name="payment_method" id="adm_method" required class="w-full border rounded-lg px-3 py-2">
-          <option value="">Method</option>
-          @foreach(['cash','mobile','bank'] as $m)
-            <option value="{{ $m }}" @selected(old('payment_method') === $m)>{{ ucfirst($m) }}</option>
-          @endforeach
-        </select>
-        <div id="adm_account_wrap" class="{{ old('payment_method') ? '' : 'hidden' }}">
-          <select name="bank_account_id" id="adm_account" class="w-full border rounded-lg px-3 py-2">
-            <option value="">Account</option>
-            @foreach($accounts ?? [] as $a)
-              <option value="{{ $a->id }}" data-kind="{{ $a->kind }}" @selected(old('bank_account_id') == $a->id)>{{ $a->name }} ({{ ucfirst($a->kind) }})</option>
-            @endforeach
-          </select>
-          <p id="adm_account_empty" class="hidden text-xs text-amber-700 mt-1">No matching account. Add one under Banking first.</p>
-        </div>
-        <input type="datetime-local" name="paid_at" required value="{{ old('paid_at', now()->format('Y-m-d\TH:i')) }}" class="w-full border rounded-lg px-3 py-2">
-        <input name="reference" placeholder="Reference (optional)" value="{{ old('reference') }}" class="w-full border rounded-lg px-3 py-2">
-        <input name="notes" placeholder="Note (optional)" value="{{ old('notes') }}" class="w-full border rounded-lg px-3 py-2">
-        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Save payment</button>
-      </form>
     </div>
 
     <div class="mb-6">
@@ -133,6 +96,73 @@
       </div>
     </div>
   </main>
+
+  <div id="admAmountModal" class="fixed inset-0 z-50 {{ $errors->any() && !old('student_id') ? '' : 'hidden' }}">
+    <div class="absolute inset-0 bg-slate-900/40" onclick="this.parentElement.classList.add('hidden')"></div>
+    <form method="POST" action="{{ route('accounting.admissionFee.save') }}" class="relative mx-auto mt-16 w-full max-w-md bg-white rounded-xl p-6 space-y-3">
+      @csrf
+      <h2 class="font-semibold text-lg">Set admission amount</h2>
+      <p class="text-xs text-slate-500">Same expected amount for every student at this school.</p>
+      <input type="number" name="amount" step="0.01" min="0" required value="{{ old('amount', $expected ?? 0) }}" class="w-full border rounded-lg px-3 py-2">
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('admAmountModal').classList.add('hidden')" class="px-4 py-2 border rounded-lg text-sm">Cancel</button>
+        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Save amount</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="admCsvModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-slate-900/40" onclick="this.parentElement.classList.add('hidden')"></div>
+    <form method="POST" action="{{ route('accounting.admissionPay.import') }}" enctype="multipart/form-data" class="relative mx-auto mt-16 w-full max-w-md bg-white rounded-xl p-6 space-y-3">
+      @csrf
+      <h2 class="font-semibold text-lg">Import admission payments</h2>
+      <p class="text-xs text-slate-500">Use the template (real student ids already filled). Only change amount / method (cash, mobile, bank) / date. Delete rows you are not paying.</p>
+      <a href="{{ route('accounting.admissionPay.template') }}" class="inline-block px-3 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-lg">Download template</a>
+      <input type="file" name="file" accept=".csv,.txt" required class="w-full text-sm">
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('admCsvModal').classList.add('hidden')" class="px-4 py-2 border rounded-lg text-sm">Cancel</button>
+        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Import</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="admPayModal" class="fixed inset-0 z-50 {{ old('student_id') ? '' : 'hidden' }}">
+    <div class="absolute inset-0 bg-slate-900/40" onclick="this.parentElement.classList.add('hidden')"></div>
+    <form method="POST" action="{{ route('accounting.admissionPay.store') }}" class="relative mx-auto mt-12 w-full max-w-md bg-white rounded-xl p-6 space-y-3 max-h-[90vh] overflow-y-auto">
+      @csrf
+      <h2 class="font-semibold text-lg">Record admission payment</h2>
+      <select name="student_id" required class="w-full border rounded-lg px-3 py-2">
+        <option value="">Student</option>
+        @foreach($students ?? [] as $s)
+          <option value="{{ $s->id }}" @selected(old('student_id') == $s->id)>{{ trim($s->fname.' '.$s->lname) }}</option>
+        @endforeach
+      </select>
+      <input type="number" name="amount" step="0.01" min="0.01" required placeholder="Amount" value="{{ old('amount', ($expected ?? 0) > 0 ? $expected : '') }}" class="w-full border rounded-lg px-3 py-2">
+      <select name="payment_method" id="adm_method" required class="w-full border rounded-lg px-3 py-2">
+        <option value="">Method</option>
+        @foreach(['cash','mobile','bank'] as $m)
+          <option value="{{ $m }}" @selected(old('payment_method') === $m)>{{ ucfirst($m) }}</option>
+        @endforeach
+      </select>
+      <div id="adm_account_wrap" class="{{ old('payment_method') ? '' : 'hidden' }}">
+        <select name="bank_account_id" id="adm_account" class="w-full border rounded-lg px-3 py-2">
+          <option value="">Account</option>
+          @foreach($accounts ?? [] as $a)
+            <option value="{{ $a->id }}" data-kind="{{ $a->kind }}" @selected(old('bank_account_id') == $a->id)>{{ $a->name }} ({{ ucfirst($a->kind) }})</option>
+          @endforeach
+        </select>
+        <p id="adm_account_empty" class="hidden text-xs text-amber-700 mt-1">No matching account. Add one under Banking first.</p>
+      </div>
+      <input type="datetime-local" name="paid_at" required value="{{ old('paid_at', now()->format('Y-m-d\TH:i')) }}" class="w-full border rounded-lg px-3 py-2">
+      <input name="reference" placeholder="Reference (optional)" value="{{ old('reference') }}" class="w-full border rounded-lg px-3 py-2">
+      <input name="notes" placeholder="Note (optional)" value="{{ old('notes') }}" class="w-full border rounded-lg px-3 py-2">
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('admPayModal').classList.add('hidden')" class="px-4 py-2 border rounded-lg text-sm">Cancel</button>
+        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Save payment</button>
+      </div>
+    </form>
+  </div>
+
   <script>
     const methodEl = document.getElementById('adm_method');
     const wrap = document.getElementById('adm_account_wrap');

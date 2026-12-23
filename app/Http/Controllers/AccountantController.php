@@ -570,6 +570,93 @@ class AccountantController extends Controller
         return back()->with('success', 'Admission payment recorded.');
     }
 
+    public function admissionCsvTemplate()
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        $amount = SchoolAdmissionFee::where('school_id', $schoolId)->value('amount') ?? '';
+        $date = now()->toDateString();
+        $students = Student::where('school_id', $schoolId)->orderBy('fname')->orderBy('lname')->get();
+
+        return response()->streamDownload(function () use ($students, $amount, $date) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['student_id', 'email', 'name', 'amount', 'method', 'paid_at', 'reference', 'notes']);
+            foreach ($students as $s) {
+                fputcsv($out, [
+                    $s->id,
+                    $s->email ?? '',
+                    trim($s->fname.' '.$s->lname),
+                    $amount,
+                    'cash',
+                    $date,
+                    '',
+                    '',
+                ]);
+            }
+            fclose($out);
+        }, 'admission-payments-template.csv', ['Content-Type' => 'text/csv']);
+    }
+
+    public function importAdmissionPayments(Request $request)
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        $request->validate(['file' => 'required|file|mimes:csv,txt|max:2048']);
+        $handle = fopen($request->file('file')->getRealPath(), 'r');
+            $header = array_map(fn ($h) => strtolower(trim(preg_replace('/^\xEF\xBB\xBF/', '', (string) $h))), fgetcsv($handle) ?: []);
+        $ok = 0;
+        $skip = 0;
+        while (($row = fgetcsv($handle)) !== false) {
+            if ($row === [null] || (count($row) === 1 && trim((string) $row[0]) === '')) {
+                continue;
+            }
+            $d = [];
+            foreach ($header as $i => $h) {
+                $d[$h] = trim((string) ($row[$i] ?? ''));
+            }
+            $amount = (float) str_replace(',', '', $d['amount'] ?? '0');
+            $method = strtolower($d['method'] ?? 'cash');
+            if ($amount < 0.01 || ! in_array($method, ['cash', 'mobile', 'bank'], true)) {
+                $skip++;
+                continue;
+            }
+            $student = null;
+            if (! empty($d['student_id'])) {
+                $student = Student::where('school_id', $schoolId)->where('id', $d['student_id'])->first();
+            }
+            if (! $student && ! empty($d['email'])) {
+                $student = Student::where('school_id', $schoolId)->where('email', $d['email'])->first();
+            }
+            if (! $student && ! empty($d['name'])) {
+                $parts = preg_split('/\s+/', $d['name'], 2);
+                $q = Student::where('school_id', $schoolId)->where('fname', $parts[0] ?? '');
+                $student = isset($parts[1]) ? $q->where('lname', $parts[1])->first() : $q->first();
+            }
+            $account = $this->ledger->accountForMethod($schoolId, $method);
+            if (! $student || ! $account) {
+                $skip++;
+                continue;
+            }
+            try {
+                $payment = AdmissionPayment::create([
+                    'school_id' => $schoolId,
+                    'student_id' => $student->id,
+                    'amount' => $amount,
+                    'payment_method' => $method,
+                    'reference' => $d['reference'] ?? null,
+                    'notes' => $d['notes'] ?? null,
+                    'paid_at' => ! empty($d['paid_at']) ? $d['paid_at'] : now(),
+                    'recorded_by' => Auth::id(),
+                ]);
+                $this->ledger->postFromAdmission($schoolId, $payment, $account);
+                $ok++;
+            } catch (\Throwable $e) {
+                $skip++;
+            }
+        }
+        fclose($handle);
+
+        return back()->with('success', "Imported {$ok} payment(s). Skipped {$skip}.");
+    }
+
     public function incomeHub()
     {
         $schoolId = $this->accountantContext->resolveSchoolId();
