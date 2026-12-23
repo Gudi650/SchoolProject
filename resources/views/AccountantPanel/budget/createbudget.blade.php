@@ -341,6 +341,7 @@
               <div 
                 class="p-4 sm:p-5 border-2 border-slate-200 rounded-xl hover:border-indigo-400 hover:bg-indigo-50 transition-all cursor-pointer group"
                 onclick="selectBudget({{ $budget->id }})"
+                data-total="{{ $budget->total_amount }}"
               >
                 <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                   <div class="flex-1 min-w-0">
@@ -464,7 +465,7 @@
       }
 
       const budgetName = budgetElement.querySelector('.font-semibold.text-slate-900')?.textContent || '';
-      const budgetTotal = budgetElement.querySelector('.font-bold.text-indigo-600')?.textContent?.replace('$', '').replace(/,/g, '') || '0';
+      const budgetTotal = budgetElement.dataset.total || '0';
       const budgetDescription = budgetElement.querySelector('.line-clamp-2')?.textContent || '';
 
       document.getElementById('budgetName').value = budgetName + ' (Copy)';

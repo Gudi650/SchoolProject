@@ -82,6 +82,9 @@ class ExpenseController extends Controller
     {
         $schoolId = $this->accountantContext->requireSchoolId();
         $row = Expense::where('school_id', $schoolId)->findOrFail($expense);
+        if ($row->status === 'paid') {
+            return back()->with('error', 'Paid expenses cannot be edited.');
+        }
         $data = $this->validated($request, $schoolId);
         $account = $this->accountForExpense($request, $schoolId, $data);
         if ($account === false) {
@@ -103,6 +106,9 @@ class ExpenseController extends Controller
     {
         $schoolId = $this->accountantContext->requireSchoolId();
         $row = Expense::where('school_id', $schoolId)->findOrFail($expense);
+        if ($row->status === 'paid') {
+            return back()->with('error', 'Paid expenses cannot be deleted.');
+        }
         $snapshot = $row->toArray();
 
         $this->audit($schoolId, $row->id, 'deleted', ['before' => $snapshot]);

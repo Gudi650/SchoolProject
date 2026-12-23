@@ -17,6 +17,7 @@
       </div>
     </div>
     @if(session('success'))<div class="mb-4 p-3 rounded-lg bg-green-50 text-green-800 text-sm">{{ session('success') }}</div>@endif
+    @if(session('error'))<div class="mb-4 p-3 rounded-lg bg-red-50 text-red-800 text-sm">{{ session('error') }}</div>@endif
     @if($errors->any())<div class="mb-4 p-3 rounded-lg bg-red-50 text-red-800 text-sm">{{ $errors->first() }}</div>@endif
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6">
@@ -64,11 +65,13 @@
                   <td class="px-4 py-3 font-medium">{{ $fmt($e->amount) }}</td>
                   <td class="px-4 py-3"><span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium {{ $e->status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700' }}">{{ ucfirst($e->status) }}</span></td>
                   <td class="px-4 py-3 whitespace-nowrap text-right">
+                    @if($e->status !== 'paid')
                     <button type="button" onclick='openExpense(@json($e))' class="px-2 py-1 rounded-md text-xs font-medium text-indigo-700 hover:bg-indigo-50">Edit</button>
                     <form method="POST" action="{{ route('accounting.expensesManagement.destroy', $e) }}" class="inline" onsubmit="return confirm('Delete?')">
                       @csrf @method('DELETE')
                       <button class="px-2 py-1 rounded-md text-xs font-medium text-red-700 hover:bg-red-50">Delete</button>
                     </form>
+                    @endif
                   </td>
                 </tr>
               @empty
