@@ -19,7 +19,7 @@
         <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 pt-3">
           <a href="{{ route('accounting.enrollmentIncome') }}" class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2 shadow-sm w-full sm:w-auto justify-center">
             <i data-lucide="user-plus" class="w-4 h-4"></i>
-            Enrollment applications
+            Admission finance
           </a>
           <a href="{{ route('accounting.feeCollection') }}" class="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors flex items-center gap-2 shadow-sm w-full sm:w-auto justify-center">
             <i data-lucide="receipt" class="w-4 h-4"></i>
@@ -49,7 +49,7 @@
           <p class="text-xs sm:text-sm text-slate-600">Total Income (YTD)</p>
         </div>
         <p class="text-xl sm:text-2xl font-bold text-slate-900">{{ $fmt($ytd ?? 0) }}</p>
-        <p class="text-xs sm:text-sm text-green-600 mt-2">Fees {{ $fmt($feesYtd ?? 0) }} · Other invoices {{ $fmt($invoiceYtd ?? 0) }} · Other {{ $fmt($otherYtd ?? 0) }}</p>
+        <p class="text-xs sm:text-sm text-green-600 mt-2">Fees {{ $fmt($feesYtd ?? 0) }} · Admission {{ $fmt($admissionYtd ?? 0) }} · Other invoices {{ $fmt($invoiceYtd ?? 0) }} · Other {{ $fmt($otherYtd ?? 0) }}</p>
       </div>
       <div class="bg-white rounded-xl p-4 border border-indigo-100 shadow-sm">
         <div class="flex items-center gap-3 mb-2">
@@ -59,7 +59,7 @@
           <p class="text-xs sm:text-sm text-slate-600">Collected (MTD)</p>
         </div>
         <p class="text-xl sm:text-2xl font-bold text-slate-900">{{ $fmt($mtd ?? 0) }}</p>
-        <p class="text-xs sm:text-sm text-slate-600 mt-2">{{ now()->format('F') }} · Other {{ $fmt($otherMtd ?? 0) }}</p>
+        <p class="text-xs sm:text-sm text-slate-600 mt-2">{{ now()->format('F') }} · Admission {{ $fmt($admissionMtd ?? 0) }} · Other {{ $fmt($otherMtd ?? 0) }}</p>
       </div>
       <div class="hidden bg-white rounded-xl p-4 border border-green-100 shadow-sm">
         <div class="flex items-center gap-3 mb-2">
@@ -118,6 +118,18 @@
           <p class="text-lg font-semibold text-slate-900 mt-1">{{ number_format($paidStudents ?? 0) }}</p>
         </div>
         <div class="rounded-lg border border-slate-200 p-3">
+          <p class="text-xs text-slate-500">Expected / student</p>
+          <p class="text-lg font-semibold text-slate-900 mt-1">{{ $fmt($admissionExpected ?? 0) }}</p>
+        </div>
+        <div class="rounded-lg border border-slate-200 p-3">
+          <p class="text-xs text-slate-500">Admission collected</p>
+          <p class="text-lg font-semibold text-slate-900 mt-1">{{ $fmt($admissionCollected ?? 0) }}</p>
+        </div>
+        <div class="rounded-lg border border-slate-200 p-3">
+          <p class="text-xs text-slate-500">Admission unpaid</p>
+          <p class="text-lg font-semibold text-amber-600 mt-1">{{ number_format($admissionUnpaid ?? 0) }} students</p>
+        </div>
+        <div class="hidden rounded-lg border border-slate-200 p-3">
           <p class="text-xs text-slate-500">Pending applications</p>
           <p class="text-lg font-semibold text-amber-600 mt-1">{{ number_format($pendingEnroll ?? 0) }} pending</p>
         </div>

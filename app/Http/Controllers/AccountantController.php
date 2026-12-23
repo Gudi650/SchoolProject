@@ -670,8 +670,11 @@ class AccountantController extends Controller
         $invoiceMtd = $schoolId ? Invoice::otherCredits($schoolId, $monthStart) : 0;
         $otherYtd = $schoolId ? $this->otherIncomeNet($schoolId, $yearStart) : 0;
         $otherMtd = $schoolId ? $this->otherIncomeNet($schoolId, $monthStart) : 0;
-        $ytd = $feesYtd + $invoiceYtd + $otherYtd;
-        $mtd = $feesMtd + $invoiceMtd + $otherMtd;
+        $admPay = fn () => AdmissionPayment::where('school_id', $schoolId);
+        $admissionYtd = $schoolId ? (float) $admPay()->where('paid_at', '>=', $yearStart)->sum('amount') : 0;
+        $admissionMtd = $schoolId ? (float) $admPay()->where('paid_at', '>=', $monthStart)->sum('amount') : 0;
+        $ytd = $feesYtd + $invoiceYtd + $otherYtd + $admissionYtd;
+        $mtd = $feesMtd + $invoiceMtd + $otherMtd + $admissionMtd;
         $structures = $schoolId ? FeeStructure::where('school_id', $schoolId)->get() : collect();
         $feeParts = [
             'Tuition Fee' => (float) $structures->sum('tuition_fee'),
@@ -684,6 +687,14 @@ class AccountantController extends Controller
         $students = $schoolId ? Student::where('school_id', $schoolId)->count() : 0;
         $paidStudents = $schoolId ? (int) $pay()->distinct('student_id')->count('student_id') : 0;
         $pendingEnroll = $schoolId ? studentEnrollDetails::where('status', 'pending')->whereHas('studentEnrollment', fn ($q) => $q->where('school_id', $schoolId))->count() : 0;
+        $admissionExpected = $schoolId ? (float) (SchoolAdmissionFee::where('school_id', $schoolId)->value('amount') ?? 0) : 0;
+        $admissionCollected = $schoolId ? (float) $admPay()->sum('amount') : 0;
+        $admissionPaidMap = $schoolId
+            ? $admPay()->selectRaw('student_id, SUM(amount) as total')->groupBy('student_id')->pluck('total', 'student_id')
+            : collect();
+        $admissionUnpaid = ($schoolId && $admissionExpected > 0)
+            ? Student::where('school_id', $schoolId)->get()->filter(fn ($s) => (float) ($admissionPaidMap[$s->id] ?? 0) + 0.009 < $admissionExpected)->count()
+            : 0;
         $matched = $schoolId ? (int) $pay()->whereNotNull('reference')->where('reference', '!=', '')->count() : 0;
         $payCount = $schoolId ? (int) $pay()->count() : 0;
         $unmatched = max(0, $payCount - $matched);
@@ -700,6 +711,7 @@ class AccountantController extends Controller
                 ? (float) $pay()->whereBetween('paid_at', [$start, $end])->sum('amount')
                     + Invoice::otherCredits($schoolId, $start, $end)
                     + $this->otherIncomeNet($schoolId, $start, $end)
+                    + (float) $admPay()->whereBetween('paid_at', [$start, $end])->sum('amount')
                 : 0;
             $trend[] = ['label' => $start->format('M'), 'total' => $total];
             $trendMax = max($trendMax, $total);
@@ -760,7 +772,18 @@ class AccountantController extends Controller
             'url' => route('accounting.incomeManagement'),
             'voided' => $otherVoidIds->contains($t->id),
         ]);
-        $recent = $recentFees->concat($recentInv)->concat($recentOther)->sortByDesc('paid_at')->take(8)->values();
+        $recentAdm = $schoolId
+            ? AdmissionPayment::with('student')->where('school_id', $schoolId)->latest('paid_at')->limit(8)->get()->map(fn ($p) => (object) [
+                'id' => 'A'.$p->id,
+                'paid_at' => $p->paid_at,
+                'party' => trim(($p->student->fname ?? '').' '.($p->student->lname ?? '')) ?: 'Student',
+                'category' => 'Admission',
+                'amount' => $p->amount,
+                'mode' => $p->payment_method,
+                'url' => route('accounting.enrollmentIncome'),
+            ])
+            : collect();
+        $recent = $recentFees->concat($recentInv)->concat($recentOther)->concat($recentAdm)->sortByDesc('paid_at')->take(8)->values();
         $accounts = $schoolId
             ? BankAccount::where('school_id', $schoolId)->orderBy('kind')->orderBy('name')->get()
             : collect();
@@ -771,7 +794,7 @@ class AccountantController extends Controller
             'schoolId', 'ytd', 'mtd', 'feeParts', 'feeConfigured', 'students', 'paidStudents',
             'pendingEnroll', 'matched', 'unmatched', 'pendingAmt', 'efficiency', 'reconPct',
             'trend', 'trendMax', 'units', 'recent', 'lowUnits', 'payCount', 'feesYtd', 'invoiceYtd', 'otherYtd', 'otherMtd', 'accounts',
-            'otherIncomes', 'otherVoidIds'
+            'otherIncomes', 'otherVoidIds', 'admissionYtd', 'admissionMtd', 'admissionExpected', 'admissionCollected', 'admissionUnpaid'
         ));
     }
 
