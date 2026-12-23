@@ -83,9 +83,9 @@
               <label><input type="checkbox" name="allow_override" value="1" @checked(old('allow_override', $loan->allow_override ?? false))> Allow override</label>
               <label><input type="checkbox" name="warn_exceed_multiplier" value="1" @checked(old('warn_exceed_multiplier', $loan->warn_exceed_multiplier ?? true))> Warn if over multiplier</label>
               <label><input type="checkbox" name="warn_exceed_duration" value="1" @checked(old('warn_exceed_duration', $loan->warn_exceed_duration ?? true))> Warn if long duration</label>
-              <label><input type="checkbox" name="notify_on_approval" value="1" @checked(old('notify_on_approval', $loan->notify_on_approval ?? true))> Notify on approval</label>
-              <label><input type="checkbox" name="notify_on_deduction" value="1" @checked(old('notify_on_deduction', $loan->notify_on_deduction ?? true))> Notify on deduction</label>
-              <label><input type="checkbox" name="notify_on_completion" value="1" @checked(old('notify_on_completion', $loan->notify_on_completion ?? true))> Notify on completion</label>
+              <label class="hidden"><input type="checkbox" name="notify_on_approval" value="1" @checked(old('notify_on_approval', $loan->notify_on_approval ?? true))> Notify on approval</label>
+              <label class="hidden"><input type="checkbox" name="notify_on_deduction" value="1" @checked(old('notify_on_deduction', $loan->notify_on_deduction ?? true))> Notify on deduction</label>
+              <label class="hidden"><input type="checkbox" name="notify_on_completion" value="1" @checked(old('notify_on_completion', $loan->notify_on_completion ?? true))> Notify on completion</label>
             </div>
             <h3 class="font-medium pt-2">Loan types</h3>
             <div id="loanTypesList" class="space-y-3">

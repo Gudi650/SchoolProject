@@ -120,10 +120,22 @@
           </h2>
           <p class="text-sm text-slate-600">Applies to all classes</p>
         </div>
-        <button id="editGeneralStructureBtn" class="px-4 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors flex items-center gap-2">
+        @php $generalStructure = $feeStructures->first(); @endphp
+        @if($generalStructure)
+        <button type="button" class="edit-class-btn px-4 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors flex items-center gap-2"
+          data-id="{{ $generalStructure->id }}"
+          data-label="General Fee Structure"
+          data-currency="{{ $generalStructure->currency }}"
+          data-tuition="{{ $generalStructure->tuition_fee }}"
+          data-transport="{{ $generalStructure->transport_fee }}"
+          data-hostel="{{ $generalStructure->hostel_fee }}"
+          data-library="{{ $generalStructure->library_fee }}"
+          data-exam="{{ $generalStructure->exam_fee }}"
+          data-customs='@json($generalStructure->dynamic_attributes['all_components'] ?? [])'>
           <i data-lucide="edit-2" class="w-4 h-4"></i>
           <span>Edit</span>
         </button>
+        @endif
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
@@ -272,7 +284,16 @@
             <div class="bg-white rounded-xl border border-slate-200 shadow-sm mb-6">
               <div class="px-6 py-4 border-b border-slate-200 bg-indigo-50 flex items-center justify-between">
                 <h3 class="font-semibold text-slate-800">{{ $customStructure->classes->pluck('name')->join(', ') ?: 'No classes' }}</h3>
-                <button class="edit-class-btn px-4 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors flex items-center gap-2" data-class="Class 10">
+                <button type="button" class="edit-class-btn px-4 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors flex items-center gap-2"
+                  data-id="{{ $customStructure->id }}"
+                  data-label="{{ $customStructure->classes->pluck('name')->join(', ') ?: 'No classes' }}"
+                  data-currency="{{ $customStructure->currency }}"
+                  data-tuition="{{ $customStructure->tuition_fee }}"
+                  data-transport="{{ $customStructure->transport_fee }}"
+                  data-hostel="{{ $customStructure->hostel_fee }}"
+                  data-library="{{ $customStructure->library_fee }}"
+                  data-exam="{{ $customStructure->exam_fee }}"
+                  data-customs='@json($customStructure->dynamic_attributes['all_components'] ?? [])'>
                   <i data-lucide="edit-2" class="w-4 h-4"></i>
                   <span>Edit</span>
                 </button>
@@ -398,14 +419,15 @@
 
     <!-- Body -->
     <div class="px-6 py-6 flex-1 overflow-y-auto">
-      <form id="editClassFeeForm" class="space-y-6">
+      <form id="editClassFeeForm" method="POST" action="#" class="space-y-6">
+        @csrf
         <!-- Currency Selection -->
         <div>
           <label for="editCurrency" class="block text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
             <i data-lucide="coins" class="w-4 h-4 text-indigo-600"></i>
             Currency
           </label>
-          <select id="editCurrency" class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+          <select id="editCurrency" name="currency" class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
             <option value="TSH">TSH (Tanzanian Shilling)</option>
             <option value="USD">USD (US Dollar)</option>
             <option value="EUR">EUR (Euro)</option>
@@ -422,39 +444,46 @@
                 <i data-lucide="graduation-cap" class="w-4 h-4 text-indigo-600"></i>
                 Tuition Fee
               </label>
-              <input type="number" id="editTuition" class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="0" min="0" step="0.01">
+              <input type="number" id="editTuition" name="tuition_fee" class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="0" min="0" step="0.01">
             </div>
 
-            <div>
+            <div id="wrapTransport" data-core>
               <label for="editTransport" class="block text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
                 <i data-lucide="bus" class="w-4 h-4 text-sky-600"></i>
                 Transport Fee
               </label>
-              <input type="number" id="editTransport" class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="0" min="0" step="0.01">
+              <input type="number" id="editTransport" name="transport_fee" class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="0" min="0" step="0.01">
             </div>
 
-            <div>
+            <div id="wrapHostel" data-core>
               <label for="editHostel" class="block text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
                 <i data-lucide="home" class="w-4 h-4 text-amber-600"></i>
                 Hostel Fee
               </label>
-              <input type="number" id="editHostel" class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="0" min="0" step="0.01">
+              <input type="number" id="editHostel" name="hostel_fee" class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="0" min="0" step="0.01">
             </div>
 
-            <div>
+            <div id="wrapLibrary" data-core>
               <label for="editLibrary" class="block text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
                 <i data-lucide="library" class="w-4 h-4 text-emerald-600"></i>
                 Library Fee
               </label>
-              <input type="number" id="editLibrary" class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="0" min="0" step="0.01">
+              <input type="number" id="editLibrary" name="library_fee" class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="0" min="0" step="0.01">
             </div>
 
-            <div>
+            <div id="wrapExam" data-core>
               <label for="editExam" class="block text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
                 <i data-lucide="file-check" class="w-4 h-4 text-rose-600"></i>
                 Exam Fee
               </label>
-              <input type="number" id="editExam" class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="0" min="0" step="0.01">
+              <input type="number" id="editExam" name="exam_fee" class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="0" min="0" step="0.01">
+            </div>
+
+            <div id="editCustomFees" class="contents"></div>
+
+            <div class="md:col-span-2 flex flex-wrap items-end gap-2">
+              <select id="editAddSelect" class="border border-slate-300 rounded-lg px-3 py-2 text-sm"></select>
+              <button type="button" id="editAddBtn" class="px-3 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100">Add component</button>
             </div>
 
             <div class="flex items-end">
@@ -477,7 +506,7 @@
         <i data-lucide="x" class="w-4 h-4"></i>
         Cancel
       </button>
-      <button id="saveEditClassFee" type="button" class="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium shadow-sm transition-colors flex items-center gap-2">
+      <button id="saveEditClassFee" type="submit" form="editClassFeeForm" class="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium shadow-sm transition-colors flex items-center gap-2">
         <i data-lucide="check" class="w-4 h-4"></i>
         Save Changes
       </button>
@@ -501,34 +530,92 @@
     // DOM Elements
     const editClassModal = document.getElementById('editClassFeeModal');
     const feeStructureModal = document.getElementById('feeStructureModal');
-    let currentRow = null;
+    const editForm = document.getElementById('editClassFeeForm');
+    const updateUrl = @json(route('accounting.feeStructure.update', ['feeStructure' => 0]));
 
-    // Helper function to close edit modal
     const closeEditModal = () => {
       editClassModal.classList.add('hidden');
-      currentRow = null;
     };
 
-    // Calculate total fee
+    const customBox = document.getElementById('editCustomFees');
+    const addSelect = document.getElementById('editAddSelect');
+    const addBtn = document.getElementById('editAddBtn');
+    const cores = [
+      { wrap: document.getElementById('wrapTransport'), input: document.getElementById('editTransport'), label: 'Transport Fee' },
+      { wrap: document.getElementById('wrapHostel'), input: document.getElementById('editHostel'), label: 'Hostel Fee' },
+      { wrap: document.getElementById('wrapLibrary'), input: document.getElementById('editLibrary'), label: 'Library Fee' },
+      { wrap: document.getElementById('wrapExam'), input: document.getElementById('editExam'), label: 'Exam Fee' },
+    ];
+    const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    let customI = 0;
+
+    const unusedCores = () => cores.filter(c => c.wrap.classList.contains('hidden'));
+
+    const syncAddBar = () => {
+      const unused = unusedCores();
+      addSelect.innerHTML = '';
+      if (unused.length) {
+        unused.forEach((c, i) => addSelect.appendChild(new Option(c.label, String(i))));
+        addSelect.classList.remove('hidden');
+        addBtn.textContent = 'Add component';
+      } else {
+        addSelect.classList.add('hidden');
+        addBtn.textContent = 'Add custom component';
+      }
+    };
+
     const calculateTotal = () => {
-      const total = ['editTuition', 'editTransport', 'editHostel', 'editLibrary', 'editExam']
-        .reduce((sum, id) => sum + (parseInt(document.getElementById(id).value) || 0), 0);
+      let total = ['editTuition', 'editTransport', 'editHostel', 'editLibrary', 'editExam']
+        .reduce((sum, id) => sum + (parseFloat(document.getElementById(id).value) || 0), 0);
+      customBox.querySelectorAll('.edit-custom-amt').forEach(el => { total += parseFloat(el.value) || 0; });
       document.getElementById('editTotalDisplay').textContent = @json(config('currency.symbol', 'Tsh')) + ' ' + total.toLocaleString('en-US');
     };
 
-    // Open edit class modal
-    document.querySelectorAll('.edit-fee-btn').forEach(btn => {
+    const addCustomRow = (name, amount) => {
+      const i = customI++;
+      customBox.insertAdjacentHTML('beforeend',
+        '<div><label class="block text-sm font-semibold text-slate-700 mb-2">Custom</label>' +
+        '<input type="text" name="all_components[' + i + '][name]" value="' + esc(name || '') + '" placeholder="Name" class="mb-2 w-full border border-slate-300 rounded-lg px-4 py-2.5" required>' +
+        '<input type="number" name="all_components[' + i + '][amount]" class="edit-custom-amt w-full border border-slate-300 rounded-lg px-4 py-2.5" min="0" step="0.01" value="' + (amount ?? 0) + '"></div>');
+    };
+
+    const fillCustoms = (list) => {
+      customBox.innerHTML = '';
+      customI = 0;
+      (list || []).forEach(c => addCustomRow(c.name, c.amount));
+    };
+
+    addBtn.addEventListener('click', () => {
+      const unused = unusedCores();
+      if (unused.length) {
+        const c = unused[parseInt(addSelect.value, 10)] || unused[0];
+        c.wrap.classList.remove('hidden');
+        c.input.focus();
+        syncAddBar();
+        return;
+      }
+      addCustomRow('', 0);
+      calculateTotal();
+    });
+
+    document.querySelectorAll('.edit-class-btn').forEach(btn => {
       btn.addEventListener('click', function() {
-        currentRow = this.closest('tr');
-        const data = currentRow.dataset;
-        
-        document.getElementById('editModalClassName').textContent = data.class;
-        document.getElementById('editTuition').value = data.tuition;
-        document.getElementById('editTransport').value = data.transport;
-        document.getElementById('editHostel').value = data.hostel;
-        document.getElementById('editLibrary').value = data.library;
-        document.getElementById('editExam').value = data.exam;
-        
+        if (!this.dataset.id) return;
+        editForm.action = updateUrl.replace(/\/0(\/?)$/, '/' + this.dataset.id + '$1');
+        document.getElementById('editModalClassName').textContent = this.dataset.label || '';
+        document.getElementById('editCurrency').value = this.dataset.currency || 'TSH';
+        document.getElementById('editTuition').value = this.dataset.tuition || 0;
+        document.getElementById('editTransport').value = this.dataset.transport || 0;
+        document.getElementById('editHostel').value = this.dataset.hostel || 0;
+        document.getElementById('editLibrary').value = this.dataset.library || 0;
+        document.getElementById('editExam').value = this.dataset.exam || 0;
+        cores.forEach(c => {
+          c.wrap.classList.toggle('hidden', !(parseFloat(c.input.value) > 0));
+        });
+        let customs = [];
+        try { customs = JSON.parse(this.getAttribute('data-customs') || '[]'); } catch (e) {}
+        fillCustoms(customs);
+        syncAddBar();
         calculateTotal();
         editClassModal.classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
@@ -545,12 +632,7 @@
     ['editTuition', 'editTransport', 'editHostel', 'editLibrary', 'editExam'].forEach(id => {
       document.getElementById(id).addEventListener('input', calculateTotal);
     });
-
-    // Save changes
-    document.getElementById('saveEditClassFee').addEventListener('click', function() {
-      if (!currentRow) return;
-      closeEditModal();
-    });
+    customBox.addEventListener('input', calculateTotal);
 
     // Fee structure modal controls
     const openStructureBtn = document.getElementById('openEditStructureModal');
@@ -566,26 +648,6 @@
         if (e.target === feeStructureModal) feeStructureModal.style.display = 'none';
       });
     }
-
-    // Edit class fee structure
-    document.querySelectorAll('.edit-class-btn').forEach(btn => {
-      btn.addEventListener('click', function() {
-        const className = this.dataset.class;
-        document.getElementById('editModalClassName').textContent = className;
-        
-        // In a real application, fetch the fees for this class and populate the form
-        // For now, just open the modal
-        editClassModal.classList.remove('hidden');
-        if (window.lucide) lucide.createIcons();
-      });
-    });
-
-    // Edit general fee structure
-    document.getElementById('editGeneralStructureBtn').addEventListener('click', function() {
-      document.getElementById('editModalClassName').textContent = 'General Fee Structure';
-      editClassModal.classList.remove('hidden');
-      if (window.lucide) lucide.createIcons();
-    });
 
     // Settings moved to dedicated page (`fee-settings.blade.php`) — modal handlers removed.
   });

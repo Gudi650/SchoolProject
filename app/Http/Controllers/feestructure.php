@@ -203,6 +203,41 @@ class feestructure extends Controller
 
     }
 
+    public function updateFeeStructure(Request $request, ModelsFeeStructure $feeStructure)
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        abort_unless((int) $feeStructure->school_id === $schoolId, 404);
+
+        $validated = $request->validate([
+            'currency' => 'required|string|max:10',
+            'tuition_fee' => 'required|numeric|min:0',
+            'transport_fee' => 'nullable|numeric|min:0',
+            'hostel_fee' => 'nullable|numeric|min:0',
+            'library_fee' => 'nullable|numeric|min:0',
+            'exam_fee' => 'nullable|numeric|min:0',
+            'all_components' => 'nullable|array',
+            'all_components.*.name' => 'required_with:all_components|string|max:100',
+            'all_components.*.amount' => 'required_with:all_components|numeric|min:0',
+        ]);
+
+        $attrs = $feeStructure->dynamic_attributes ?? [];
+        if (array_key_exists('all_components', $validated)) {
+            $attrs['all_components'] = $validated['all_components'] ?? [];
+        }
+
+        $feeStructure->update([
+            'currency' => $validated['currency'],
+            'tuition_fee' => $validated['tuition_fee'],
+            'transport_fee' => $validated['transport_fee'] ?? 0,
+            'hostel_fee' => $validated['hostel_fee'] ?? 0,
+            'library_fee' => $validated['library_fee'] ?? 0,
+            'exam_fee' => $validated['exam_fee'] ?? 0,
+            'dynamic_attributes' => $attrs,
+        ]);
+
+        return back()->with('success', 'Fee structure updated.');
+    }
+
     //obtain the personal and school details of the logged in user
     protected function getUserDetails()
     {

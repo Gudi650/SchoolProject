@@ -415,6 +415,9 @@ Route::post('/fee-structure-save' ,
 [feestructure::class, 'savefeestructure'])
 ->name('accounting.feeStructure.save');
 
+Route::post('/fee-structure/{feeStructure}', [feestructure::class, 'updateFeeStructure'])
+->name('accounting.feeStructure.update');
+
 //route for fee settings page
 
 Route::get('/fee-settings' ,
