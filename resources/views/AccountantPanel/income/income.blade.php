@@ -109,7 +109,7 @@
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-4">
-        <div class="rounded-lg border border-slate-200 p-3">
+        <div class="hidden rounded-lg border border-slate-200 p-3">
           <p class="text-xs text-slate-500">Collected (Cycle)</p>
           <p class="text-lg font-semibold text-slate-900 mt-1">{{ $fmt($mtd ?? 0) }}</p>
         </div>

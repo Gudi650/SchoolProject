@@ -100,8 +100,9 @@ class PayrollConfigurationsController extends Controller
 
         $contributions = $this->resolveNssfPsssfContributions($schoolId);
 
+        $skipped = 0;
+        $created = 0;
         DB::transaction(function () use (
-            
             $payrollConfigs,
             $schoolId,
             $userId,
@@ -110,9 +111,22 @@ class PayrollConfigurationsController extends Controller
             $payPeriodLabel,
             $payeeRules,
             $contributions,
+            &$skipped,
+            &$created,
         ) {
             // 6) Process each employee payroll configuration independently.
             foreach ($payrollConfigs as $config) {
+                $already = PayrollRun::where('school_id', $schoolId)
+                    ->where('payroll_configuration_id', $config->id)
+                    ->whereDate('pay_period_start', $periodStart->toDateString())
+                    ->whereDate('pay_period_end', $periodEnd->toDateString())
+                    ->whereIn('status', ['processed', 'paid'])
+                    ->exists();
+                if ($already) {
+                    $skipped++;
+                    continue;
+                }
+
                 // Baseline payroll figures from payroll_configurations + linked tables.
                 $baseSalary = (float) ($config->base_salary ?? 0);
                 $standardAllowances = (float) optional($config->allowances)->total_allowance;
@@ -275,8 +289,14 @@ class PayrollConfigurationsController extends Controller
                     $change->last_applied_at = $periodEnd->toDateString();
                     $change->save();
                 }
+                $created++;
             }
         });
+
+        if ($created === 0) {
+            return redirect()->route('accounting.payrollManagement')
+                ->with('error', 'Payroll already processed for '.$payPeriodLabel.'.');
+        }
 
         $periodRuns = PayrollRun::with('payrollConfiguration')
             ->where('school_id', $schoolId)
@@ -296,8 +316,13 @@ class PayrollConfigurationsController extends Controller
         $periodRuns->each(fn ($r) => $this->gl->accrueStatutory($r));
 
         // 14) Return with processing outcome message.
+        $msg = 'Payroll processed successfully for '.$payPeriodLabel.'.';
+        if ($skipped > 0) {
+            $msg .= ' '.$skipped.' staff already processed (skipped).';
+        }
+
         return redirect()->route('accounting.payrollManagement')
-            ->with('success', 'Payroll processed successfully for ' . $payPeriodLabel . '.');
+            ->with('success', $msg);
     }
 
     //show the payroll configuration page
