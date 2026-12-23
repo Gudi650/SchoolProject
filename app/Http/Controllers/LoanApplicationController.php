@@ -7,6 +7,7 @@ use App\Models\LoanApplication;
 use App\Models\LoanConfigurations;
 use App\Models\PayrollChange;
 use App\Models\PayrollConfigurations;
+use App\Models\PayrollRun;
 use App\Models\LoanType;
 use App\Services\AccountantContextService;
 use App\Services\BankingLedgerService;
@@ -532,8 +533,18 @@ class LoanApplicationController extends Controller
         abort_unless(in_array($loan->status, ['disbursed', 'active', 'completed'], true), 404);
         $accounts = BankAccount::where('school_id', $schoolId)->orderBy('kind')->orderBy('name')->get();
         $schedule = $loan->schedule();
+        $change = PayrollChange::where('loan_application_id', $loan->id)
+            ->where('adjustment_type', 'loan_repayment')
+            ->latest('id')
+            ->first();
+        $payrollPendingThisMonth = $change && ! PayrollRun::where('school_id', $schoolId)
+            ->where('payroll_configuration_id', $change->payroll_configuration_id)
+            ->whereDate('pay_period_start', now()->startOfMonth()->toDateString())
+            ->whereDate('pay_period_end', now()->endOfMonth()->toDateString())
+            ->whereIn('status', ['processed', 'paid'])
+            ->exists();
 
-        return view('AccountantPanel.Loans.repay', compact('loan', 'accounts', 'schedule'));
+        return view('AccountantPanel.Loans.repay', compact('loan', 'accounts', 'schedule', 'payrollPendingThisMonth'));
     }
 
     public function accountantRepaymentStore(Request $request, int $loan)

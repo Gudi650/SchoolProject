@@ -35,6 +35,9 @@
       </div>
       <div class="bg-white border rounded-xl p-6">
         <h2 class="font-semibold mb-4">Record cash / bank payment</h2>
+        @if($open && !empty($payrollPendingThisMonth))
+          <p class="mb-4 text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-lg p-3">Payroll for {{ now()->format('F Y') }} has not run. If you process it, the usual installment will still come off salary. This cash is extra.</p>
+        @endif
         @if($open)
           <form method="POST" action="{{ route('accounting.loanRepayments.store', $loan->id) }}" class="space-y-3">
             @csrf
