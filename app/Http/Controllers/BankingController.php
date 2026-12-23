@@ -23,7 +23,7 @@ class BankingController extends Controller
     ) {
     }
 
-    public function index()
+    public function index(Request $request)
     {
         $schoolId = $this->accountantContext->requireSchoolId();
         $accounts = BankAccount::where('school_id', $schoolId)->orderBy('kind')->orderBy('name')->get();
@@ -45,6 +45,13 @@ class BankingController extends Controller
             $t->running = $bal;
         }
         $txns = $allTxns->sortByDesc(fn ($t) => [$t->occurred_at?->timestamp ?? 0, $t->id])->take(20)->values();
+        $focusTxn = (int) $request->query('txn');
+        if ($focusTxn) {
+            $hit = $allTxns->firstWhere('id', $focusTxn);
+            if ($hit && ! $txns->contains('id', $focusTxn)) {
+                $txns = $txns->prepend($hit)->values();
+            }
+        }
 
         $cashIds = $accounts->where('kind', 'cash')->pluck('id');
         $cashBookDays = 4;
@@ -96,6 +103,7 @@ class BankingController extends Controller
             'todayDeposits' => $todayDeposits,
             'todayCount' => $todayCount,
             'pendingRecon' => $pendingRecon,
+            'focusTxn' => $focusTxn ?? 0,
             'statement' => $statement,
             'unpresentedStatement' => $unpresentedStatement,
             'unpresentedBooks' => $unpresentedBooks,

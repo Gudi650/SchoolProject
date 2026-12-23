@@ -45,7 +45,7 @@
         <h2 class="px-4 py-3 font-semibold border-b bg-slate-50">Fee payments ({{ $payments->count() }})</h2>
         <div class="divide-y">
           @forelse($payments as $p)
-            <a href="{{ route('accounting.feeCollection') }}" class="block px-4 py-3 hover:bg-indigo-50">
+            <a href="{{ route('accounting.feeReceipt', $p->id) }}" class="block px-4 py-3 hover:bg-indigo-50">
               <p class="font-medium">{{ $fmt($p->amount) }} · {{ trim(($p->student->fname ?? '').' '.($p->student->lname ?? '')) ?: 'Student' }}</p>
               <p class="text-xs text-slate-500">{{ $p->paid_at?->format('Y-m-d') }} · {{ $p->reference ?: $p->payment_method }}</p>
             </a>
@@ -58,7 +58,7 @@
         <h2 class="px-4 py-3 font-semibold border-b bg-slate-50">Bank transactions ({{ $transactions->count() }})</h2>
         <div class="divide-y">
           @forelse($transactions as $t)
-            <a href="{{ route('accounting.bankingCashManagement') }}" class="block px-4 py-3 hover:bg-indigo-50">
+            <a href="{{ route('accounting.bankingCashManagement', ['txn' => $t->id]) }}" class="block px-4 py-3 hover:bg-indigo-50">
               <p class="font-medium">{{ ucfirst($t->type) }} {{ $fmt($t->amount) }} · {{ $t->account->name ?? 'Account' }}</p>
               <p class="text-xs text-slate-500">{{ $t->occurred_at?->format('Y-m-d') }} · {{ $t->description ?: $t->reference ?: '—' }}</p>
             </a>

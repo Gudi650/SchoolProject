@@ -96,7 +96,7 @@
           </thead>
           <tbody class="divide-y">
             @forelse($txns as $t)
-              <tr class="hover:bg-slate-50">
+              <tr id="txn-{{ $t->id }}" class="hover:bg-slate-50 {{ ($focusTxn ?? 0) == $t->id ? 'bg-indigo-50' : '' }}">
                 <td class="px-4 py-3">TXN{{ $t->id }}</td>
                 <td class="px-4 py-3">{{ $t->occurred_at?->format('Y-m-d') }}</td>
                 <td class="px-4 py-3"><span class="px-2 py-1 text-xs font-medium rounded-full {{ $t->type === 'credit' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">{{ $t->type === 'credit' ? 'Credit' : 'Debit' }}</span></td>
@@ -262,4 +262,7 @@
       <div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById('transferModal').classList.add('hidden')" class="px-4 py-2 border rounded-lg text-sm">Cancel</button><button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Transfer</button></div>
     </form>
   </div>
+  @if(($focusTxn ?? 0) > 0)
+  <script>document.getElementById('txn-{{ (int) $focusTxn }}')?.scrollIntoView({block:'center'});</script>
+  @endif
 </x-Account-sidebar>
