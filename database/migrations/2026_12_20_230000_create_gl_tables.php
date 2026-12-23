@@ -23,7 +23,7 @@ return new class extends Migration
             ['code' => '1999', 'name' => 'Transfers clearing', 'type' => 'asset'],
             ['code' => '3000', 'name' => 'Opening equity', 'type' => 'equity'],
             ['code' => '4000', 'name' => 'Fee income', 'type' => 'income'],
-            ['code' => '4010', 'name' => 'Other income', 'type' => 'income'],
+            ['code' => '4010', 'name' => 'Other invoices', 'type' => 'income'],
             ['code' => '5000', 'name' => 'Operating expenses', 'type' => 'expense'],
             ['code' => '5100', 'name' => 'Payroll', 'type' => 'expense'],
             ['code' => '9999', 'name' => 'Suspense', 'type' => 'equity'],

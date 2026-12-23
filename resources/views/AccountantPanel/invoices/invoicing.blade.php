@@ -67,9 +67,9 @@
           <h3 class="font-semibold text-slate-900">Hostel Fee</h3>
           <p class="text-sm text-slate-600">Start an invoice with a hostel line</p>
         </a>
-        <a href="{{ route('accounting.createInvoice', ['preset' => 'Other income']) }}" class="p-4 bg-white border border-indigo-200 rounded-lg hover:bg-indigo-50">
-          <h3 class="font-semibold text-slate-900">Other income</h3>
-          <p class="text-sm text-slate-600">Rental, donation, services, anything else</p>
+        <a href="{{ route('accounting.createInvoice', ['preset' => 'Other invoices']) }}" class="p-4 bg-white border border-indigo-200 rounded-lg hover:bg-indigo-50">
+          <h3 class="font-semibold text-slate-900">Other invoices</h3>
+          <p class="text-sm text-slate-600">Non-student invoice (rental, services, etc.)</p>
         </a>
       </div>
     </div>

@@ -32,7 +32,7 @@
           <tbody class="divide-y">
             <tr><td class="px-4 py-2 font-medium" colspan="2">Revenue</td></tr>
             <tr><td class="px-4 py-2 text-slate-600">Fee collections</td><td class="px-4 py-2 text-right">{{ $fmt($fees) }}</td></tr>
-            <tr><td class="px-4 py-2 text-slate-600">Invoiced other</td><td class="px-4 py-2 text-right">{{ $fmt($invoiceOther) }}</td></tr>
+            <tr><td class="px-4 py-2 text-slate-600">Other invoices</td><td class="px-4 py-2 text-right">{{ $fmt($invoiceOther) }}</td></tr>
             <tr><td class="px-4 py-2 text-slate-600">Donations / grants / other</td><td class="px-4 py-2 text-right">{{ $fmt($otherIncome ?? 0) }}</td></tr>
             <tr><td class="px-4 py-2 text-slate-600">Asset disposal gain / (loss)</td><td class="px-4 py-2 text-right">{{ $fmt($disposalGain ?? 0) }}</td></tr>
             <tr class="bg-slate-50"><td class="px-4 py-2 font-semibold">Total revenue</td><td class="px-4 py-2 text-right font-semibold">{{ $fmt($income) }}</td></tr>

@@ -69,7 +69,7 @@
 							<div class="grid grid-cols-1 gap-4 rounded-lg border border-gray-200 bg-white p-4 sm:grid-cols-2">
 								<div class="sm:col-span-2 flex gap-4">
 									<label class="text-sm"><input type="radio" name="bill_to" value="student" {{ $billTo === 'student' ? 'checked' : '' }} onchange="toggleBillTo()"> Student</label>
-									<label class="text-sm"><input type="radio" name="bill_to" value="other" {{ $billTo !== 'student' ? 'checked' : '' }} onchange="toggleBillTo()"> Other income / party</label>
+									<label class="text-sm"><input type="radio" name="bill_to" value="other" {{ $billTo !== 'student' ? 'checked' : '' }} onchange="toggleBillTo()"> Other party</label>
 								</div>
 								<div class="sm:col-span-2" id="studentWrap" style="{{ $billTo === 'student' ? '' : 'display:none' }}">
 									<label class="text-sm font-medium text-gray-700" for="student_id">Student</label>
