@@ -432,7 +432,7 @@
             <span id="date-text"></span>
           </div>
 
-          <button class="flex items-center gap-3 pl-3 pr-2 py-1.5 hover:bg-slate-100 rounded-lg transition-colors">
+          <div class="flex items-center gap-3 pl-3 pr-2 py-1.5">
             <div class="text-right hidden sm:block">
               <p class="text-sm font-medium text-slate-900">{{ trim((auth()->user()->fname ?? '').' '.(auth()->user()->lname ?? '')) ?: 'Accountant' }}</p>
               <p class="text-xs text-slate-500">{{ ucfirst(str_replace('_', ' ', auth()->user()->roles ?? 'accountant')) }}</p>
@@ -440,8 +440,8 @@
             <div class="w-9 h-9 bg-blue-500 rounded-full flex items-center justify-center">
               <i data-lucide="user" class="w-5 h-5 text-white"></i>
             </div>
-            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
-          </button>
+            <i data-lucide="chevron-down" class="hidden w-4 h-4 text-slate-400"></i>
+          </div>
         </div>
       </header>
 
