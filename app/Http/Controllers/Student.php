@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
+use App\Models\Ebook;
 use App\Models\ExamResults;
 use App\Models\FeePayment;
 use App\Models\GeneratedResults;
+use App\Services\OpenEbookCatalogService;
 use App\Services\ScheduleService;
 use App\Services\StudentContextService;
 use App\Services\StudentFeeService;
@@ -18,6 +20,7 @@ class Student extends Controller
         private StudentContextService $studentContext,
         private ScheduleService $schedule,
         private StudentFeeService $fees,
+        private OpenEbookCatalogService $ebooks,
     ) {
     }
 
@@ -65,6 +68,32 @@ class Student extends Controller
         $days = $this->schedule->weekdays();
 
         return view('StudentPanel.timetable', compact('student', 'className', 'scheduleByDay', 'days'));
+    }
+
+    public function showRead(Request $request)
+    {
+        $this->ebooks->importIfEmpty();
+
+        $level = $request->string('level')->toString() ?: 'all';
+        $subject = $request->string('subject')->toString();
+        $search = $request->string('q')->toString();
+
+        $books = Ebook::query()
+            ->when($level && $level !== 'all', fn ($q) => $q->whereIn('level', [$level, 'all']))
+            ->when($subject !== '', fn ($q) => $q->where('subject', $subject))
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($inner) use ($search) {
+                    $inner->where('title', 'like', "%{$search}%")
+                        ->orWhere('author', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('subject')
+            ->orderBy('title')
+            ->get();
+
+        $subjects = Ebook::query()->select('subject')->distinct()->orderBy('subject')->pluck('subject');
+
+        return view('StudentPanel.read', compact('books', 'subjects', 'level', 'subject', 'search'));
     }
 
     public function showExamResults()

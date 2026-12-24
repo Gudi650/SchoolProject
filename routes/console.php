@@ -8,6 +8,11 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Artisan::command('ebooks:import', function () {
+    $count = app(\App\Services\OpenEbookCatalogService::class)->import();
+    $this->info("Imported {$count} e-books.");
+})->purpose('Import free e-books from OpenStax and Open Library');
+
 // Set distinct batch numbers for specific migrations
 Artisan::command('set:migration-batches', function () {
     $migrations = [
