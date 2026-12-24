@@ -9,11 +9,17 @@
       <h1 class="text-2xl font-semibold text-gray-900">Read</h1>
       <p class="text-sm text-gray-500 mt-1">Search saved books and free titles from OpenStax and Open Library.</p>
     </div>
-    <form method="GET" action="{{ route('student.read') }}" class="relative w-full sm:w-72">
+    <form method="GET" action="{{ route('student.read') }}" class="relative w-full sm:w-80" id="readSearchForm">
       <input type="hidden" name="level" value="{{ $level }}">
-      <input type="hidden" name="subject" value="{{ $subject }}">
+      @if($subject !== '')
+        <input type="hidden" name="subject" value="{{ $subject }}">
+      @endif
       <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
-      <input type="search" name="q" value="{{ $search }}" placeholder="Search saved books and online catalogs" class="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400">
+      <input type="search" name="q" id="readSearchInput" value="{{ $search }}" placeholder="Search saved books and online catalogs" class="w-full pl-9 {{ $search !== '' ? 'pr-16' : 'pr-3' }} py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400">
+      @if($search !== '')
+        <a href="{{ route('student.read', array_filter(['level' => $level !== 'all' ? $level : null, 'subject' => $subject ?: null])) }}"
+           class="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-medium text-indigo-600 hover:text-indigo-800">Clear</a>
+      @endif
     </form>
   </header>
 
@@ -32,6 +38,13 @@
          class="px-3 py-1.5 text-xs font-medium rounded-full {{ $subject === $name ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-200 text-gray-600' }}">{{ $name }}</a>
     @endforeach
   </div>
+
+  @if($search !== '')
+    <p class="text-sm text-gray-500 mb-4">
+      Results for “{{ $search }}”.
+      <a href="{{ route('student.read', array_filter(['level' => $level !== 'all' ? $level : null, 'subject' => $subject ?: null])) }}" class="text-indigo-600 hover:underline">Cancel search</a>
+    </p>
+  @endif
 
   @if($books->isEmpty())
     <div class="bg-white rounded-xl border border-dashed border-indigo-200 p-10 text-center">
@@ -93,6 +106,19 @@
   document.getElementById('readerClose').addEventListener('click', () => {
     modal.classList.add('hidden');
     frame.src = '';
+  });
+  const searchForm = document.getElementById('readSearchForm');
+  const searchInput = document.getElementById('readSearchInput');
+  const hadSearch = @json($search !== '');
+  searchForm?.addEventListener('submit', () => {
+    if (searchInput.value.trim() === '') {
+      searchInput.removeAttribute('name');
+    }
+  });
+  searchInput?.addEventListener('search', () => {
+    if (hadSearch && searchInput.value.trim() === '') {
+      searchForm.submit();
+    }
   });
 </script>
 </x-Student-sidebar>
