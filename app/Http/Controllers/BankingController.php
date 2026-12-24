@@ -147,18 +147,25 @@ class BankingController extends Controller
         $data = $request->validate([
             'bank_account_id' => 'required|exists:bank_accounts,id',
             'type' => 'required|in:credit,debit',
+            'purpose' => 'required|in:other_income,expense,manual',
             'amount' => 'required|numeric|min:0.01',
             'description' => 'nullable|string|max:255',
             'reference' => 'nullable|string|max:100',
             'occurred_at' => 'required|date',
         ]);
+        if ($data['type'] === 'credit' && $data['purpose'] === 'expense') {
+            return back()->withErrors(['purpose' => 'A deposit cannot be an expense. Use other income or unclassified.'])->withInput();
+        }
+        if ($data['type'] === 'debit' && $data['purpose'] === 'other_income') {
+            return back()->withErrors(['purpose' => 'A withdrawal cannot be other income. Use expense or unclassified.'])->withInput();
+        }
 
         $account = BankAccount::where('school_id', $schoolId)->findOrFail($data['bank_account_id']);
         $this->ledger->post($schoolId, $account, $data['type'], (float) $data['amount'], [
             'description' => $data['description'] ?? 'Manual',
             'reference' => $data['reference'] ?? null,
             'occurred_at' => $data['occurred_at'],
-            'source' => 'manual',
+            'source' => $data['purpose'],
         ]);
 
         return redirect()->route('accounting.bankingCashManagement')->with('success', 'Transaction added.');

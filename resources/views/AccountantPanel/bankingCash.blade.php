@@ -197,25 +197,32 @@
     </form>
   </div>
 
-  <div id="txnModal" class="fixed inset-0 z-50 hidden">
+  <div id="txnModal" class="fixed inset-0 z-50 {{ old('purpose') || $errors->has('purpose') ? '' : 'hidden' }}">
     <div class="absolute inset-0 bg-slate-900/40" onclick="this.parentElement.classList.add('hidden')"></div>
     <form method="POST" action="{{ route('accounting.banking.transactions.store') }}" class="relative mx-auto mt-16 w-full max-w-md bg-white rounded-xl p-6 space-y-3">
       @csrf
       <h2 class="font-semibold text-lg">Add transaction</h2>
+      <p class="text-xs text-slate-500">Fees, admission, and payroll stay on their own screens. Unclassified (9999) will not show as income or expense.</p>
       <select name="bank_account_id" required class="w-full border rounded-lg px-3 py-2">
         <option value="">Account</option>
         @foreach($accounts as $a)
-          <option value="{{ $a->id }}">{{ $a->name }} ({{ ucfirst($a->kind) }})</option>
+          <option value="{{ $a->id }}" @selected(old('bank_account_id') == $a->id)>{{ $a->name }} ({{ ucfirst($a->kind) }})</option>
         @endforeach
       </select>
-      <select name="type" required class="w-full border rounded-lg px-3 py-2">
-        <option value="credit">Credit (deposit)</option>
-        <option value="debit">Debit (withdrawal)</option>
+      <select name="type" id="txnType" required class="w-full border rounded-lg px-3 py-2">
+        <option value="credit" @selected(old('type', 'credit') === 'credit')>Credit (deposit)</option>
+        <option value="debit" @selected(old('type') === 'debit')>Debit (withdrawal)</option>
       </select>
-      <input name="amount" type="number" step="0.01" min="0.01" required placeholder="Amount" class="w-full border rounded-lg px-3 py-2">
-      <input name="occurred_at" type="datetime-local" required value="{{ now()->format('Y-m-d\TH:i') }}" class="w-full border rounded-lg px-3 py-2">
-      <input name="description" placeholder="Description" class="w-full border rounded-lg px-3 py-2">
-      <input name="reference" placeholder="Reference" class="w-full border rounded-lg px-3 py-2">
+      <select name="purpose" id="txnPurpose" required class="w-full border rounded-lg px-3 py-2">
+        <option value="">What is this?</option>
+        <option value="other_income" data-type="credit" @selected(old('purpose') === 'other_income')>Other income (4020)</option>
+        <option value="expense" data-type="debit" @selected(old('purpose') === 'expense')>Expense (5000)</option>
+        <option value="manual" data-type="both" @selected(old('purpose') === 'manual')>Unclassified — will not show as income/expense (9999)</option>
+      </select>
+      <input name="amount" type="number" step="0.01" min="0.01" required placeholder="Amount" value="{{ old('amount') }}" class="w-full border rounded-lg px-3 py-2">
+      <input name="occurred_at" type="datetime-local" required value="{{ old('occurred_at', now()->format('Y-m-d\TH:i')) }}" class="w-full border rounded-lg px-3 py-2">
+      <input name="description" placeholder="Description" value="{{ old('description') }}" class="w-full border rounded-lg px-3 py-2">
+      <input name="reference" placeholder="Reference" value="{{ old('reference') }}" class="w-full border rounded-lg px-3 py-2">
       <div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById('txnModal').classList.add('hidden')" class="px-4 py-2 border rounded-lg text-sm">Cancel</button><button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Save</button></div>
     </form>
   </div>
@@ -265,4 +272,22 @@
   @if(($focusTxn ?? 0) > 0)
   <script>document.getElementById('txn-{{ (int) $focusTxn }}')?.scrollIntoView({block:'center'});</script>
   @endif
+  <script>
+    const txnType = document.getElementById('txnType');
+    const txnPurpose = document.getElementById('txnPurpose');
+    const syncPurpose = () => {
+      if (!txnType || !txnPurpose) return;
+      const t = txnType.value;
+      [...txnPurpose.options].forEach(o => {
+        if (!o.value) return;
+        const ok = o.dataset.type === 'both' || o.dataset.type === t;
+        o.hidden = !ok;
+        o.disabled = !ok;
+      });
+      const cur = txnPurpose.selectedOptions[0];
+      if (cur && (cur.disabled || cur.hidden)) txnPurpose.value = '';
+    };
+    txnType?.addEventListener('change', syncPurpose);
+    syncPurpose();
+  </script>
 </x-Account-sidebar>
