@@ -443,6 +443,7 @@ Route::post('/income-management/other/{txn}/void', [AccountantController::class,
 Route::get('/enrollment-income', [AccountantController::class, 'enrollmentIncome'])->name('accounting.enrollmentIncome');
 Route::post('/enrollment-income/amount', [AccountantController::class, 'saveAdmissionFee'])->name('accounting.admissionFee.save');
 Route::post('/enrollment-income/pay', [AccountantController::class, 'storeAdmissionPayment'])->name('accounting.admissionPay.store');
+Route::post('/enrollment-income/{payment}/void', [AccountantController::class, 'voidAdmissionPayment'])->name('accounting.admissionPay.void');
 Route::get('/enrollment-income/csv-template', [AccountantController::class, 'admissionCsvTemplate'])->name('accounting.admissionPay.template');
 Route::post('/enrollment-income/import', [AccountantController::class, 'importAdmissionPayments'])->name('accounting.admissionPay.import');
 

@@ -78,6 +78,7 @@ class AccountantController extends Controller
             'feeConfiguredTotal' => (float) FeeStructure::where('school_id', $schoolId)->get()->sum(fn ($f) => (float) $f->tuition_fee + (float) $f->transport_fee + (float) $f->hostel_fee + (float) $f->library_fee + (float) $f->exam_fee),
             'collectedMonth' => (float) FeePayment::where('school_id', $schoolId)->where('paid_at', '>=', $monthStart)->sum('amount'),
             'collectedToday' => (float) FeePayment::where('school_id', $schoolId)->whereDate('paid_at', today())->sum('amount'),
+            'admissionMonth' => (float) $this->liveAdmissionPay($schoolId)->where('paid_at', '>=', $monthStart)->sum('amount'),
         ];
 
         $payrollTrend = [];
@@ -212,6 +213,7 @@ class AccountantController extends Controller
         $students = collect();
         $invoices = collect();
         $payments = collect();
+        $admissionPayments = collect();
         $transactions = collect();
 
         if ($schoolId && strlen($q) >= 2) {
@@ -251,6 +253,24 @@ class AccountantController extends Controller
                 ->latest('paid_at')
                 ->limit(15)
                 ->get();
+            $admissionPayments = AdmissionPayment::with(['applicant.studentEnrollment'])->where('school_id', $schoolId)
+                ->where(function ($w) use ($like, $q) {
+                    $w->where('reference', 'like', $like)
+                        ->orWhere('notes', 'like', $like)
+                        ->orWhereHas('applicant.studentEnrollment', function ($en) use ($like, $q) {
+                            $en->where('fname', 'like', $like)->orWhere('lname', 'like', $like);
+                            foreach (preg_split('/\s+/', $q) as $part) {
+                                if (strlen($part) < 2) {
+                                    continue;
+                                }
+                                $p = '%'.$part.'%';
+                                $en->orWhere('fname', 'like', $p)->orWhere('lname', 'like', $p);
+                            }
+                        });
+                })
+                ->latest('paid_at')
+                ->limit(15)
+                ->get();
             $transactions = BankTransaction::with('account')->where('school_id', $schoolId)
                 ->where(function ($w) use ($like) {
                     $w->where('description', 'like', $like)
@@ -262,7 +282,7 @@ class AccountantController extends Controller
         }
 
         return view('AccountantPanel.search', compact(
-            'schoolId', 'q', 'students', 'invoices', 'payments', 'transactions'
+            'schoolId', 'q', 'students', 'invoices', 'payments', 'admissionPayments', 'transactions'
         ));
     }
 
@@ -501,12 +521,18 @@ class AccountantController extends Controller
         $expected = $schoolId
             ? (float) (SchoolAdmissionFee::where('school_id', $schoolId)->value('amount') ?? 0)
             : 0;
+        $voidedIds = $schoolId ? $this->voidedAdmissionIds($schoolId) : collect();
+        $live = $schoolId ? $this->liveAdmissionPay($schoolId) : null;
+        $applicantPay = $live ? (clone $live)->whereNotNull('student_enroll_detail_id') : null;
         $payments = $schoolId
             ? AdmissionPayment::with(['applicant.studentEnrollment'])->where('school_id', $schoolId)->latest('paid_at')->limit(50)->get()
             : collect();
-        $paidMap = $schoolId
-            ? AdmissionPayment::where('school_id', $schoolId)->whereNotNull('student_enroll_detail_id')->selectRaw('student_enroll_detail_id, SUM(amount) as total')->groupBy('student_enroll_detail_id')->pluck('total', 'student_enroll_detail_id')
+        $paidMap = $applicantPay
+            ? (clone $applicantPay)->selectRaw('student_enroll_detail_id, SUM(amount) as total')->groupBy('student_enroll_detail_id')->pluck('total', 'student_enroll_detail_id')
             : collect();
+        $leftoverStudent = $live
+            ? (clone $live)->whereNull('student_enroll_detail_id')->whereNotNull('student_id')->count()
+            : 0;
         $applicants = $schoolId ? $this->interviewApplicants($schoolId) : collect();
         $unpaid = $expected > 0
             ? $applicants->filter(fn ($a) => (float) ($paidMap[$a->id] ?? 0) + 0.009 < $expected)->values()
@@ -516,13 +542,14 @@ class AccountantController extends Controller
             : collect();
         $stats = [
             'expected' => $expected,
-            'collected' => $schoolId ? (float) AdmissionPayment::where('school_id', $schoolId)->sum('amount') : 0,
-            'count' => $schoolId ? AdmissionPayment::where('school_id', $schoolId)->count() : 0,
+            'collected' => $applicantPay ? (float) $applicantPay->sum('amount') : 0,
+            'count' => $applicantPay ? $applicantPay->count() : 0,
             'unpaid' => $unpaid->count(),
+            'leftoverStudent' => $leftoverStudent,
         ];
 
         return view('AccountantPanel.income.enrollmentIncome', compact(
-            'schoolId', 'expected', 'payments', 'applicants', 'unpaid', 'paidMap', 'accounts', 'stats'
+            'schoolId', 'expected', 'payments', 'applicants', 'unpaid', 'paidMap', 'accounts', 'stats', 'voidedIds', 'leftoverStudent'
         ));
     }
 
@@ -555,6 +582,11 @@ class AccountantController extends Controller
         $applicant = studentEnrollDetails::where('id', $validated['applicant_id'])
             ->whereHas('studentEnrollment', fn ($q) => $q->where('school_id', $schoolId))
             ->firstOrFail();
+        $expected = (float) (SchoolAdmissionFee::where('school_id', $schoolId)->value('amount') ?? 0);
+        $already = (float) $this->liveAdmissionPay($schoolId)->where('student_enroll_detail_id', $applicant->id)->sum('amount');
+        if ($expected > 0 && $already + 0.009 >= $expected) {
+            return back()->withErrors(['applicant_id' => 'Already paid.'])->withInput();
+        }
         $payment = AdmissionPayment::create([
             'school_id' => $schoolId,
             'student_id' => null,
@@ -571,32 +603,70 @@ class AccountantController extends Controller
         return back()->with('success', 'Admission payment recorded.');
     }
 
+    public function voidAdmissionPayment(Request $request, AdmissionPayment $payment)
+    {
+        $schoolId = $this->accountantContext->requireSchoolId();
+        abort_unless((int) $payment->school_id === (int) $schoolId, 404);
+        $data = $request->validate(['reason' => 'required|string|max:255']);
+        $credit = BankTransaction::where('source', 'admission_payment')->where('source_id', $payment->id)->where('type', 'credit')->first();
+        abort_unless($credit, 404);
+        if (BankTransaction::where('source', 'admission_payment')->where('type', 'debit')->where('source_id', $payment->id)->exists()) {
+            return back()->with('error', 'Already voided.');
+        }
+        $account = BankAccount::where('school_id', $schoolId)->findOrFail($credit->bank_account_id);
+        $amt = (float) $payment->amount;
+        if ($account->balance() + 0.009 < $amt) {
+            throw ValidationException::withMessages(['reason' => 'Insufficient balance on '.$account->name.'.']);
+        }
+        $this->ledger->post($schoolId, $account, 'debit', $amt, [
+            'description' => 'Void: '.$data['reason'],
+            'source' => 'admission_payment',
+            'source_id' => $payment->id,
+            'occurred_at' => $credit->occurred_at,
+            'reference' => 'VOID-'.$payment->id,
+        ]);
+
+        return back()->with('success', 'Admission payment voided.');
+    }
+
     public function admissionCsvTemplate()
     {
         $schoolId = $this->accountantContext->requireSchoolId();
         $expected = (float) (SchoolAdmissionFee::where('school_id', $schoolId)->value('amount') ?? 0);
         $date = now()->toDateString();
-        $paidMap = AdmissionPayment::where('school_id', $schoolId)->whereNotNull('student_enroll_detail_id')->selectRaw('student_enroll_detail_id, SUM(amount) as total')->groupBy('student_enroll_detail_id')->pluck('total', 'student_enroll_detail_id');
-        $rows = $this->interviewApplicants($schoolId)->filter(fn ($a) => (float) ($paidMap[$a->id] ?? 0) + 0.009 < $expected);
+        $applicants = $this->interviewApplicants($schoolId);
+        $paidMap = $this->liveAdmissionPay($schoolId)->whereNotNull('student_enroll_detail_id')->selectRaw('student_enroll_detail_id, SUM(amount) as total')->groupBy('student_enroll_detail_id')->pluck('total', 'student_enroll_detail_id');
+        $needAmount = $expected <= 0;
+        $rows = $needAmount
+            ? $applicants
+            : $applicants->filter(fn ($a) => (float) ($paidMap[$a->id] ?? 0) + 0.009 < $expected);
 
-        return response()->streamDownload(function () use ($rows, $expected, $date) {
+        return response()->streamDownload(function () use ($rows, $expected, $date, $needAmount) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['applicant_id', 'email', 'name', 'amount', 'method', 'paid_at', 'reference', 'notes']);
+            fputcsv($out, ['student_fname', 'student_mname', 'student_lname', 'parent_fname', 'parent_mname', 'parent_lname', 'email', 'phone', 'amount', 'method', 'paid_at', 'reference', 'notes']);
+            $first = true;
             foreach ($rows as $a) {
                 $en = $a->studentEnrollment;
+                $p = $en?->parentEnrollment;
                 fputcsv($out, [
-                    $a->id,
-                    $en?->parentEnrollment?->email ?? '',
-                    $this->applicantName($a),
-                    $expected,
+                    $en->fname ?? '',
+                    $en->mname ?? '',
+                    $en->lname ?? '',
+                    $p->fname ?? '',
+                    $p->mname ?? '',
+                    $p->lname ?? '',
+                    $p->email ?? '',
+                    $p->phone ?? '',
+                    $needAmount ? '' : $expected,
                     'cash',
                     $date,
                     '',
-                    '',
+                    $needAmount && $first ? 'Set amount first' : '',
                 ]);
+                $first = false;
             }
             fclose($out);
-        }, 'interviwee-payments.csv', ['Content-Type' => 'text/csv']);
+        }, 'interviewee-payments.csv', ['Content-Type' => 'text/csv']);
     }
 
     public function importAdmissionPayments(Request $request)
@@ -625,7 +695,7 @@ class AccountantController extends Controller
             $applicant = $this->findInterviewApplicant($schoolId, $d);
             $account = $this->ledger->accountForMethod($schoolId, $method);
             $already = $applicant
-                ? (float) AdmissionPayment::where('school_id', $schoolId)->where('student_enroll_detail_id', $applicant->id)->sum('amount')
+                ? (float) $this->liveAdmissionPay($schoolId)->where('student_enroll_detail_id', $applicant->id)->sum('amount')
                 : 0;
             if (! $applicant || ! $account || ($expected > 0 && $already + 0.009 >= $expected)) {
                 $skip++;
@@ -667,7 +737,7 @@ class AccountantController extends Controller
         $invoiceMtd = $schoolId ? Invoice::otherCredits($schoolId, $monthStart) : 0;
         $otherYtd = $schoolId ? $this->otherIncomeNet($schoolId, $yearStart) : 0;
         $otherMtd = $schoolId ? $this->otherIncomeNet($schoolId, $monthStart) : 0;
-        $admPay = fn () => AdmissionPayment::where('school_id', $schoolId);
+        $admPay = fn () => $this->liveAdmissionPay($schoolId);
         $admissionYtd = $schoolId ? (float) $admPay()->where('paid_at', '>=', $yearStart)->sum('amount') : 0;
         $admissionMtd = $schoolId ? (float) $admPay()->where('paid_at', '>=', $monthStart)->sum('amount') : 0;
         $ytd = $feesYtd + $invoiceYtd + $otherYtd + $admissionYtd;
@@ -685,7 +755,7 @@ class AccountantController extends Controller
         $paidStudents = $schoolId ? (int) $pay()->distinct('student_id')->count('student_id') : 0;
         $pendingEnroll = $schoolId ? studentEnrollDetails::where('status', 'pending')->whereHas('studentEnrollment', fn ($q) => $q->where('school_id', $schoolId))->count() : 0;
         $admissionExpected = $schoolId ? (float) (SchoolAdmissionFee::where('school_id', $schoolId)->value('amount') ?? 0) : 0;
-        $admissionCollected = $schoolId ? (float) $admPay()->sum('amount') : 0;
+        $admissionCollected = $schoolId ? (float) $admPay()->whereNotNull('student_enroll_detail_id')->sum('amount') : 0;
         $admissionPaidMap = $schoolId
             ? $admPay()->whereNotNull('student_enroll_detail_id')->selectRaw('student_enroll_detail_id, SUM(amount) as total')->groupBy('student_enroll_detail_id')->pluck('total', 'student_enroll_detail_id')
             : collect();
@@ -840,6 +910,19 @@ class AccountantController extends Controller
         return back()->with('success', 'Other income voided.');
     }
 
+    private function voidedAdmissionIds(int $schoolId)
+    {
+        return BankTransaction::where('school_id', $schoolId)
+            ->where('source', 'admission_payment')
+            ->where('type', 'debit')
+            ->pluck('source_id');
+    }
+
+    private function liveAdmissionPay(int $schoolId)
+    {
+        return AdmissionPayment::where('school_id', $schoolId)->whereNotIn('id', $this->voidedAdmissionIds($schoolId));
+    }
+
     private function interviewApplicants(int $schoolId)
     {
         return studentEnrollDetails::with(['studentEnrollment.parentEnrollment'])
@@ -857,25 +940,71 @@ class AccountantController extends Controller
         return trim(implode(' ', array_filter([$s->fname ?? null, $s->mname ?? null, $s->lname ?? null])));
     }
 
+    private function csvNorm(?string $v): string
+    {
+        return strtolower(trim(preg_replace('/\s+/', ' ', (string) $v)));
+    }
+
+    private function csvPhone(?string $v): string
+    {
+        return preg_replace('/\D+/', '', (string) $v) ?? '';
+    }
+
+    private function csvNamesMatch($detail, array $d): bool
+    {
+        $s = $detail->studentEnrollment;
+        $p = $s?->parentEnrollment;
+        $pairs = [
+            [$d['student_fname'] ?? '', $s->fname ?? ''],
+            [$d['student_mname'] ?? '', $s->mname ?? ''],
+            [$d['student_lname'] ?? '', $s->lname ?? ''],
+            [$d['parent_fname'] ?? '', $p->fname ?? ''],
+            [$d['parent_mname'] ?? '', $p->mname ?? ''],
+            [$d['parent_lname'] ?? '', $p->lname ?? ''],
+        ];
+        if ($this->csvNorm($pairs[0][0]) === '' && $this->csvNorm($pairs[2][0]) === '' && $this->csvNorm($pairs[3][0]) === '' && $this->csvNorm($pairs[5][0]) === '') {
+            return false;
+        }
+        foreach ($pairs as [$csv, $db]) {
+            if ($this->csvNorm($csv) !== $this->csvNorm($db)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function csvContactFilter($rows, array $d)
+    {
+        $email = $this->csvNorm($d['email'] ?? '');
+        $phone = $this->csvPhone($d['phone'] ?? '');
+        if ($email === '' && $phone === '') {
+            return collect();
+        }
+
+        return $rows->filter(function ($a) use ($email, $phone) {
+            $p = $a->studentEnrollment?->parentEnrollment;
+            if ($email !== '' && $this->csvNorm($p->email ?? '') !== $email) {
+                return false;
+            }
+            if ($phone !== '' && $this->csvPhone($p->phone ?? '') !== $phone) {
+                return false;
+            }
+
+            return true;
+        })->values();
+    }
+
     private function findInterviewApplicant(int $schoolId, array $d): ?studentEnrollDetails
     {
-        $base = studentEnrollDetails::whereHas('studentEnrollment', fn ($q) => $q->where('school_id', $schoolId))
-            ->whereIn('status', ['pending', 'approved']);
-        if (! empty($d['applicant_id'])) {
-            return (clone $base)->where('id', $d['applicant_id'])->first();
+        $pool = $this->interviewApplicants($schoolId);
+        $named = $pool->filter(fn ($a) => $this->csvNamesMatch($a, $d))->values();
+        if ($named->count() === 1) {
+            return $named->first();
         }
-        if (! empty($d['email'])) {
-            return (clone $base)->whereHas('studentEnrollment.parentEnrollment', fn ($q) => $q->where('email', $d['email']))->first();
-        }
-        if (! empty($d['name'])) {
-            $parts = preg_split('/\s+/', $d['name']);
-            $fname = $parts[0] ?? '';
-            $lname = $parts[count($parts) - 1] ?? '';
+        $hits = $this->csvContactFilter($named->count() > 1 ? $named : $pool, $d);
 
-            return (clone $base)->whereHas('studentEnrollment', fn ($q) => $q->where('fname', $fname)->where('lname', $lname))->first();
-        }
-
-        return null;
+        return $hits->count() === 1 ? $hits->first() : null;
     }
 
     private function otherIncomeNet(int $schoolId, $from, $to = null): float

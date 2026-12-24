@@ -55,6 +55,19 @@
         </div>
       </div>
       <div class="bg-white border rounded-xl overflow-hidden">
+        <h2 class="px-4 py-3 font-semibold border-b bg-slate-50">Admission payments ({{ ($admissionPayments ?? collect())->count() }})</h2>
+        <div class="divide-y">
+          @forelse($admissionPayments ?? [] as $p)
+            <a href="{{ route('accounting.enrollmentIncome') }}" class="block px-4 py-3 hover:bg-indigo-50">
+              <p class="font-medium">{{ $fmt($p->amount) }} · {{ trim(($p->applicant->studentEnrollment->fname ?? '').' '.($p->applicant->studentEnrollment->lname ?? '')) ?: 'Applicant' }}</p>
+              <p class="text-xs text-slate-500">{{ $p->paid_at?->format('Y-m-d') }} · {{ $p->reference ?: $p->payment_method }}</p>
+            </a>
+          @empty
+            <p class="px-4 py-4 text-sm text-slate-500">No admission payments.</p>
+          @endforelse
+        </div>
+      </div>
+      <div class="bg-white border rounded-xl overflow-hidden">
         <h2 class="px-4 py-3 font-semibold border-b bg-slate-50">Bank transactions ({{ $transactions->count() }})</h2>
         <div class="divide-y">
           @forelse($transactions as $t)

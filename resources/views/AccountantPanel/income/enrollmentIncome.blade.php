@@ -21,7 +21,9 @@
     </div>
 
     @if(session('success'))<div class="mb-4 p-3 rounded-lg bg-green-50 text-green-800 text-sm">{{ session('success') }}</div>@endif
+    @if(session('error'))<div class="mb-4 p-3 rounded-lg bg-red-50 text-red-800 text-sm">{{ session('error') }}</div>@endif
     @if($errors->any())<div class="mb-4 p-3 rounded-lg bg-red-50 text-red-800 text-sm">{{ $errors->first() }}</div>@endif
+    @if(($leftoverStudent ?? 0) > 0)<p class="mb-4 text-xs text-slate-600">{{ number_format($leftoverStudent) }} old student-only receipt(s) stay in history. Collected and unpaid ignore them.</p>@endif
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
       <div class="bg-white rounded-xl p-4 border border-indigo-100 shadow-sm">
@@ -50,19 +52,32 @@
               <th class="px-4 py-3 font-medium text-indigo-900">Amount</th>
               <th class="px-4 py-3 font-medium text-indigo-900">Method</th>
               <th class="px-4 py-3 font-medium text-indigo-900">Ref</th>
+              <th class="px-4 py-3 font-medium text-indigo-900">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             @forelse($payments ?? [] as $p)
+              @php $voided = ($voidedIds ?? collect())->contains($p->id); @endphp
               <tr>
                 <td class="px-4 py-3">{{ optional($p->paid_at)->format('Y-m-d') }}</td>
                 <td class="px-4 py-3">{{ trim(($p->applicant->studentEnrollment->fname ?? '').' '.($p->applicant->studentEnrollment->lname ?? '')) ?: '—' }}</td>
                 <td class="px-4 py-3 font-semibold">{{ $fmt($p->amount) }}</td>
                 <td class="px-4 py-3">{{ ucfirst($p->payment_method) }}</td>
                 <td class="px-4 py-3">{{ $p->reference ?: '—' }}</td>
+                <td class="px-4 py-3">
+                  @if($voided)
+                    Voided
+                  @else
+                    <form method="POST" action="{{ route('accounting.admissionPay.void', $p) }}" class="flex gap-2 items-center" onsubmit="return confirm('Void this admission payment? Bank and ledger will both reverse.')">
+                      @csrf
+                      <input name="reason" required maxlength="255" placeholder="Reason" class="border rounded px-2 py-1 text-xs w-32">
+                      <button class="text-xs px-2 py-1 border border-red-200 text-red-700 rounded">Void</button>
+                    </form>
+                  @endif
+                </td>
               </tr>
             @empty
-              <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No Interview Applicants payments yet.</td></tr>
+              <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No Interview Applicants payments yet.</td></tr>
             @endforelse
           </tbody>
         </table>
@@ -116,7 +131,7 @@
     <form method="POST" action="{{ route('accounting.admissionPay.import') }}" enctype="multipart/form-data" class="relative mx-auto mt-16 w-full max-w-md bg-white rounded-xl p-6 space-y-3">
       @csrf
       <h2 class="font-semibold text-lg">Import Interview Applicants payments</h2>
-      <p class="text-xs text-slate-500">Template lists unpaid interview applicants (not students). Keep applicant_id. Change amount / method (cash, mobile, bank) / date only.</p>
+      <p class="text-xs text-slate-500">Match student first/middle/last and parent first/middle/last. Email and phone are used only if names collide or names are missing. Change amount / method (cash, mobile, bank) / date only.</p>
       <a href="{{ route('accounting.admissionPay.template') }}" class="inline-block px-3 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-lg">Download template</a>
       <input type="file" name="file" accept=".csv,.txt" required class="w-full text-sm">
       <div class="flex justify-end gap-2">

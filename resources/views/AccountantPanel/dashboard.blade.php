@@ -197,14 +197,15 @@
 
         <a href="{{ route('accounting.enrollmentIncome') }}" class="bg-white rounded-xl p-6 border border-slate-200 hover:border-purple-300 block">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-sm font-semibold text-slate-900">Enrollment applications</h3>
+            <h3 class="text-sm font-semibold text-slate-900">Interviews Applicants Finance</h3>
             <i data-lucide="user-plus" class="w-5 h-5 text-purple-600"></i>
           </div>
           <p class="text-4xl font-bold text-slate-900">{{ number_format($stats['pendingEnrollments'] ?? 0) }}</p>
-          <p class="text-xs text-slate-600 mt-3">Pending applications · admission finance</p>
+          <p class="text-lg font-semibold text-slate-900 mt-3">{{ $fmt($stats['admissionMonth'] ?? 0) }}</p>
+          <p class="text-xs text-slate-600 mt-1">This month · live receipts (voids excluded)</p>
         </a>
 
-        <div class="bg-white rounded-xl p-6 border border-slate-200">
+        <div class="bg-white rounded-xl p-6 border border-slate-200">   
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-sm font-semibold text-slate-900">Quick links</h3>
             <i data-lucide="link" class="w-5 h-5 text-slate-500"></i>
