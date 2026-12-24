@@ -1,18 +1,33 @@
 <x-Student-sidebar>
+@php
+  $fmt = fn ($n) => money_format_app($n);
+  $snap = $snap ?? ['billed' => 0, 'paid' => 0, 'balance' => 0, 'status' => 'none'];
+  $statusLabel = match ($snap['status'] ?? 'none') {
+    'paid' => 'Fully paid',
+    'partial' => 'Partially paid',
+    'arrears' => 'Unpaid',
+    default => 'No fees billed',
+  };
+@endphp
 
 <main class="flex-1 md:ml-64 p-6 md:p-10">
 			<header class="mb-6">
 				<h1 class="text-2xl font-semibold">Fees Payment</h1>
+				<p class="text-sm text-gray-500 mt-1">School fees only. The office records payments — you cannot pay here.</p>
 			</header>
+
+			@if(empty($student))
+			  <div class="mb-6 p-4 rounded bg-yellow-50 text-yellow-800 text-sm">No student profile linked to your account.</div>
+			@endif
 
 			<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
 				<div class="bg-white p-4 rounded shadow text-center">
 					<i class="bi bi-cash-stack text-2xl text-green-500"></i>
 					<div class="text-sm text-gray-500">Total Fees</div>
-					<div class="text-2xl font-bold">$2,500</div>
-					<div class="mt-2 text-sm text-gray-600">Paid: $1,500 • Balance: $1,000</div>
+					<div class="text-2xl font-bold">{{ $fmt($snap['billed']) }}</div>
+					<div class="mt-2 text-sm text-gray-600">Paid: {{ $fmt($snap['paid']) }} • Balance: {{ $fmt(max(0, $snap['balance'])) }}</div>
 				</div>
-				<div class="bg-white p-4 rounded shadow text-center">
+				<div class="hidden bg-white p-4 rounded shadow text-center">
 					<i class="bi bi-calendar-event text-2xl text-yellow-500"></i>
 					<div class="text-sm text-gray-500">Due Date</div>
 					<div class="text-2xl font-bold">12/12/2025</div>
@@ -20,7 +35,7 @@
 				<div class="bg-white p-4 rounded shadow text-center">
 									<i class="bi bi-check-circle text-2xl text-red-500"></i>
 									<div class="text-sm text-gray-500">Payment Status</div>
-									<div class="text-2xl font-bold">Partially Paid</div>
+									<div class="text-2xl font-bold">{{ $statusLabel }}</div>
 									<div class="mt-4">
 										<button id="viewPaymentBtn" type="button" class="w-full md:inline-flex md:w-auto items-center justify-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-md shadow hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 transition">
 											
@@ -36,7 +51,16 @@
 					<table class="w-full text-left">
 						<thead class="bg-gray-100"><tr><th class="p-2">Date</th><th class="p-2">Amount Paid</th><th class="p-2">Source</th><th class="p-2">Status</th></tr></thead>
 						<tbody>
-							<tr class="border-b"><td class="p-2">12/06/2025</td><td class="p-2">350,000</td><td class="p-2">Card</td><td class="p-2">Paid</td></tr>
+							@forelse($payments ?? [] as $p)
+							<tr class="border-b">
+								<td class="p-2">{{ optional($p->paid_at)->format('Y-m-d') }}</td>
+								<td class="p-2">{{ $fmt($p->amount) }}</td>
+								<td class="p-2">{{ ucfirst($p->payment_method) }}{{ $p->reference ? ' · '.$p->reference : '' }}</td>
+								<td class="p-2">Paid</td>
+							</tr>
+							@empty
+							<tr><td colspan="4" class="p-4 text-center text-gray-500">No fee receipts yet.</td></tr>
+							@endforelse
 						</tbody>
 					</table>
 				</div>
@@ -55,23 +79,37 @@
 						<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 							<div class="bg-gray-50 p-4 rounded">
 								<p class="text-sm text-gray-500">Total Fees</p>
-								<p class="text-xl font-bold">$2,500</p>
+								<p class="text-xl font-bold">{{ $fmt($snap['billed']) }}</p>
 							</div>
 							<div class="bg-gray-50 p-4 rounded">
 								<p class="text-sm text-gray-500">Amount Paid</p>
-								<p class="text-xl font-bold text-green-600">$1,500</p>
+								<p class="text-xl font-bold text-green-600">{{ $fmt($snap['paid']) }}</p>
 							</div>
 							<div class="bg-gray-50 p-4 rounded">
 								<p class="text-sm text-gray-500">Balance Due</p>
-								<p class="text-xl font-bold text-red-600">$1,000</p>
+								<p class="text-xl font-bold text-red-600">{{ $fmt(max(0, $snap['balance'])) }}</p>
 							</div>
-							<div class="bg-gray-50 p-4 rounded">
+							<div class="hidden bg-gray-50 p-4 rounded">
 								<p class="text-sm text-gray-500">Due Date</p>
 								<p class="text-xl font-bold">December 12, 2025</p>
 							</div>
 						</div>
 
 						<div>
+							<h4 class="font-medium mb-2">Receipts</h4>
+							<div class="space-y-2 text-sm">
+								@forelse($payments ?? [] as $p)
+									<div class="flex justify-between border rounded p-2">
+										<span>{{ optional($p->paid_at)->format('Y-m-d') }} · {{ ucfirst($p->payment_method) }}</span>
+										<span class="font-medium">{{ $fmt($p->amount) }}</span>
+									</div>
+								@empty
+									<p class="text-gray-500">No receipts.</p>
+								@endforelse
+							</div>
+						</div>
+
+						<div class="hidden">
 							<h4 class="font-medium mb-2">Payment Breakdown</h4>
 							<div class="space-y-3">
 								<div class="flex items-center justify-between bg-white border rounded p-3">
@@ -107,7 +145,7 @@
 							</div>
 						</div>
 
-						<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 justify-end">
+						<div class="hidden flex flex-col sm:flex-row items-stretch sm:items-center gap-3 justify-end">
 							<button class="btn-primary bg-indigo-600 text-white px-4 py-2 rounded-md shadow hover:bg-indigo-700 focus:outline-none w-full sm:w-auto text-center" id="payBalanceBtn">Pay Remaining Balance</button>
 							<button class="btn-secondary border border-gray-200 px-4 py-2 rounded-md text-gray-700 hover:bg-gray-50 w-full sm:w-auto" id="downloadReceiptBtn">Download Receipt</button>
 						</div>

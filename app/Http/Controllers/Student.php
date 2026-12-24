@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Attendance;
 use App\Models\ExamResults;
+use App\Models\FeePayment;
 use App\Models\GeneratedResults;
 use App\Services\ScheduleService;
 use App\Services\StudentContextService;
+use App\Services\StudentFeeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -15,6 +17,7 @@ class Student extends Controller
     public function __construct(
         private StudentContextService $studentContext,
         private ScheduleService $schedule,
+        private StudentFeeService $fees,
     ) {
     }
 
@@ -38,6 +41,19 @@ class Student extends Controller
 
         // return the view with student data (may be null)
         return view('welcome', compact('student', 'parent'));
+    }
+
+    public function showFees()
+    {
+        $student = $this->studentContext->loggedInStudent();
+        $snap = ['billed' => 0, 'paid' => 0, 'balance' => 0, 'status' => 'none'];
+        $payments = collect();
+        if ($student) {
+            $snap = $this->fees->snapshot($student);
+            $payments = FeePayment::where('school_id', $student->school_id)->where('student_id', $student->id)->latest('paid_at')->get();
+        }
+
+        return view('StudentPanel.feespayment', compact('student', 'snap', 'payments'));
     }
 
     public function showTimetable()
