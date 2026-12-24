@@ -68,7 +68,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/student-panel/assignments', [AssignmentController::class, 'showStudentAssignments'])->name('student.assignments');
     Route::post('/student-panel/assignments', [AssignmentController::class, 'storeStudentAssignmentSubmission'])->name('student.assignments.submit');
 
-    Route::view('/student-panel/attendance/checkin', 'StudentPanel.attendance.checkin')->name('student.attendance.checkin');
+    Route::get('/student-panel/attendance/checkin', [Student::class, 'showAttendanceCheckin'])->name('student.attendance.checkin');
 
     Route::get('/student-panel/attendance/attendancereport', [Student::class, 'showAttendanceReport'])->name('student.attendance.report');
 

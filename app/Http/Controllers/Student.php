@@ -102,6 +102,19 @@ class Student extends Controller
         return view('StudentPanel.exams-results', compact('student', 'terms', 'currentTerm', 'previousTerm'));
     }
 
+    public function showAttendanceCheckin()
+    {
+        $student = $this->studentContext->loggedInStudent();
+        $today = null;
+        $records = collect();
+        if ($student) {
+            $today = Attendance::where('student_id', $student->id)->whereDate('date', today())->first();
+            $records = Attendance::where('student_id', $student->id)->orderByDesc('date')->limit(15)->get();
+        }
+
+        return view('StudentPanel.attendance.checkin', compact('student', 'today', 'records'));
+    }
+
     public function showAttendanceReport()
     {
         $student = $this->studentContext->loggedInStudent();

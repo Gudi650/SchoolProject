@@ -21,8 +21,8 @@
               <i class="bi bi-person" aria-hidden="true"></i>
             </div>
             <div class="text-sm">
-              <div class="font-medium">Student Name</div>
-              <div class="text-xs text-gray-500">Grade 10 • 123456</div>
+              <div class="font-medium">{{ $student ? trim($student->fname.' '.$student->lname) : 'No student profile' }}</div>
+              <div class="text-xs text-gray-500">{{ $student?->classAvailables?->name ?? '—' }} • ID {{ $student->id ?? '—' }}</div>
             </div>
           </div>
         </div>
@@ -36,15 +36,21 @@
                 <i class="bi bi-person-fill" aria-hidden="true"></i>
               </div>
               <div>
-                <div id="profileName" class="text-lg font-semibold text-gray-800">Student Name</div>
-                <div id="profileMeta" class="text-sm text-gray-500">Grade • Admission</div>
+                <div id="profileName" class="text-lg font-semibold text-gray-800">{{ $student ? trim($student->fname.' '.$student->lname) : 'No student profile' }}</div>
+                <div id="profileMeta" class="text-sm text-gray-500">{{ $student?->classAvailables?->name ?? '—' }} • ID {{ $student->id ?? '—' }}</div>
               </div>
-              <div class="ml-auto text-sm text-gray-500">Auto-checkin — click a button below</div>
+              <div class="ml-auto text-sm text-gray-500">
+                @if($today)
+                  Today: <span class="font-medium {{ $today->status == '1' ? 'text-green-700' : 'text-red-700' }}">{{ $today->status == '1' ? 'Present' : 'Absent' }}</span>
+                @else
+                  Today: not marked yet (teacher register)
+                @endif
+              </div>
             </div>
 
-            <p class="text-sm text-gray-600 mb-4">Quickly register your attendance — the system will attach your profile automatically. Only add a note if you want.</p>
+            <p class="text-sm text-gray-600 mb-4">Your class teacher records attendance. This page shows today’s mark and recent days from the register.</p>
 
-            <div class="space-y-4">
+            <div class="hidden space-y-4">
               <div class="flex flex-col sm:flex-row gap-3">
                 <button id="btnPresent" class="flex-1 inline-flex items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-3 rounded-lg shadow hover:bg-indigo-700 transition"> <i class="bi bi-person-check-fill text-lg"></i> Check In — Present</button>
                 <button id="btnLate" class="flex-1 inline-flex items-center justify-center gap-2 bg-yellow-500 text-white px-4 py-3 rounded-lg shadow hover:bg-yellow-600 transition"> <i class="bi bi-clock-history text-lg"></i> Mark Late</button>
@@ -72,16 +78,27 @@
               <table class="w-full text-left">
                 <thead class="bg-gray-100"><tr><th class="p-2">Date</th><th class="p-2">Time</th><th class="p-2">Name</th><th class="p-2">Status</th><th class="p-2">Note</th></tr></thead>
                 <tbody id="recordsTbody">
+                  @forelse($records ?? [] as $r)
+                    <tr class="border-b">
+                      <td class="p-2">{{ \Carbon\Carbon::parse($r->date)->format('Y-m-d') }}</td>
+                      <td class="p-2">—</td>
+                      <td class="p-2">{{ $student ? trim($student->fname.' '.$student->lname) : '—' }}</td>
+                      <td class="p-2">{{ $r->status == '1' ? 'Present' : 'Absent' }}</td>
+                      <td class="p-2">—</td>
+                    </tr>
+                  @empty
+                    <tr><td colspan="5" class="p-4 text-center text-gray-500">No register entries yet.</td></tr>
+                  @endforelse
                 </tbody>
               </table>
             </div>
-            <div class="mt-4 text-sm text-gray-500">Entries are stored locally in your browser (demo). Replace client-storage with an API call for real persistence.</div>
+            <div class="mt-4 text-sm text-gray-500">From the teacher attendance register. You cannot mark yourself here.</div>
           </div>
         </div>
 
         <aside class="bg-white rounded shadow p-6">
           <h3 class="text-lg font-semibold mb-3">Quick Actions</h3>
-          <div class="space-y-3">
+          <div class="hidden space-y-3">
             <button id="quickPresent" class="w-full text-left flex items-center gap-3 px-4 py-3 rounded-lg bg-indigo-50 hover:bg-indigo-100"> <i class="bi bi-check2-circle text-indigo-600"></i> Mark Present</button>
             <button id="quickLate" class="w-full text-left flex items-center gap-3 px-4 py-3 rounded-lg bg-yellow-50 hover:bg-yellow-100"> <i class="bi bi-clock-history text-yellow-600"></i> Mark Late</button>
             <button id="quickExcused" class="w-full text-left flex items-center gap-3 px-4 py-3 rounded-lg bg-green-50 hover:bg-green-100"> <i class="bi bi-patch-check text-green-600"></i> Mark Excused</button>
