@@ -580,8 +580,12 @@ class AccountantController extends Controller
             return back()->withErrors(['bank_account_id' => 'Select an account that matches this payment method.'])->withInput();
         }
         $applicant = studentEnrollDetails::where('id', $validated['applicant_id'])
+            ->whereIn('status', ['pending', 'approved'])
             ->whereHas('studentEnrollment', fn ($q) => $q->where('school_id', $schoolId))
-            ->firstOrFail();
+            ->first();
+        if (! $applicant) {
+            return back()->withErrors(['applicant_id' => 'Not a pending or approved interview applicant.'])->withInput();
+        }
         $expected = (float) (SchoolAdmissionFee::where('school_id', $schoolId)->value('amount') ?? 0);
         $already = (float) $this->liveAdmissionPay($schoolId)->where('student_enroll_detail_id', $applicant->id)->sum('amount');
         if ($expected > 0 && $already + 0.009 >= $expected) {
