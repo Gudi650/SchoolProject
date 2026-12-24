@@ -78,18 +78,25 @@ class Student extends Controller
         $subject = $request->string('subject')->toString();
         $search = $request->string('q')->toString();
 
+        $apiIds = $search !== '' ? $this->ebooks->searchAndStore($search, $subject, $level) : [];
+
         $books = Ebook::query()
             ->when($level && $level !== 'all', fn ($q) => $q->whereIn('level', [$level, 'all']))
             ->when($subject !== '', fn ($q) => $q->where('subject', $subject))
-            ->when($search !== '', function ($q) use ($search) {
-                $q->where(function ($inner) use ($search) {
+            ->when($search !== '', function ($q) use ($search, $apiIds) {
+                $q->where(function ($inner) use ($search, $apiIds) {
                     $inner->where('title', 'like', "%{$search}%")
                         ->orWhere('author', 'like', "%{$search}%");
+                    if ($apiIds) {
+                        $inner->orWhereIn('id', $apiIds);
+                    }
                 });
             })
             ->orderBy('subject')
             ->orderBy('title')
-            ->get();
+            ->get()
+            ->unique(fn ($book) => $book->source.'|'.mb_strtolower($book->title))
+            ->values();
 
         $subjects = Ebook::query()->select('subject')->distinct()->orderBy('subject')->pluck('subject');
 

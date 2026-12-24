@@ -7,13 +7,13 @@
   <header class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
     <div>
       <h1 class="text-2xl font-semibold text-gray-900">Read</h1>
-      <p class="text-sm text-gray-500 mt-1">Free e-books from OpenStax and Open Library.</p>
+      <p class="text-sm text-gray-500 mt-1">Search saved books and free titles from OpenStax and Open Library.</p>
     </div>
     <form method="GET" action="{{ route('student.read') }}" class="relative w-full sm:w-72">
       <input type="hidden" name="level" value="{{ $level }}">
       <input type="hidden" name="subject" value="{{ $subject }}">
       <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
-      <input type="search" name="q" value="{{ $search }}" placeholder="Search title or author" class="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400">
+      <input type="search" name="q" value="{{ $search }}" placeholder="Search saved books and online catalogs" class="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400">
     </form>
   </header>
 

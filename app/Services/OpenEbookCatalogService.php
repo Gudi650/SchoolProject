@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Ebook;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 class OpenEbookCatalogService
@@ -43,6 +44,23 @@ class OpenEbookCatalogService
         return 'all';
     }
 
+    public function searchAndStore(string $query, string $subject = '', string $level = 'all'): array
+    {
+        $query = trim($query);
+        if ($query === '') {
+            return [];
+        }
+
+        $cacheKey = 'ebook-search:'.md5(mb_strtolower($query).'|'.$subject.'|'.$level);
+
+        return Cache::remember($cacheKey, now()->addHour(), function () use ($query, $subject, $level) {
+            return array_values(array_unique(array_merge(
+                $this->searchOpenStax($query, $subject, $level),
+                $this->searchOpenLibrary($query, $subject, $level)
+            )));
+        });
+    }
+
     private function importOpenStax(): int
     {
         $wanted = [
@@ -60,11 +78,8 @@ class OpenEbookCatalogService
             'books/us-history' => ['History', 'secondary'],
         ];
 
-        try {
-            $books = Http::timeout(20)->withHeaders(['User-Agent' => self::UA])
-                ->get('https://openstax.org/apps/cms/api/books/?format=json')
-                ->json('books') ?? [];
-        } catch (\Throwable) {
+        $books = $this->openStaxCatalog();
+        if ($books === []) {
             return 0;
         }
 
@@ -76,28 +91,102 @@ class OpenEbookCatalogService
             }
 
             [$subject, $level] = $wanted[$slug];
-            $pdf = $book['pdf_url'] ?? null;
-            $web = $book['webview_rex_link'] ?: ($book['webview_link'] ?? null);
-            if (!$pdf && !$web) {
-                continue;
+            if ($this->storeOpenStaxBook($book, $subject, $level)) {
+                $saved++;
             }
-
-            Ebook::updateOrCreate(
-                ['source' => 'openstax', 'source_id' => $slug],
-                [
-                    'title' => mb_substr($book['title'] ?? $slug, 0, 255),
-                    'author' => 'OpenStax',
-                    'subject' => $subject,
-                    'level' => $level,
-                    'cover_url' => $book['cover_url'] ?? null,
-                    'read_url' => $web ?: $pdf,
-                    'embed_url' => $pdf ?: $web,
-                ]
-            );
-            $saved++;
         }
 
         return $saved;
+    }
+
+    private function searchOpenStax(string $query, string $subject, string $level): array
+    {
+        $ids = [];
+        $needle = mb_strtolower($query);
+        foreach ($this->openStaxCatalog() as $book) {
+            if (($book['book_state'] ?? '') !== 'live') {
+                continue;
+            }
+            $haystack = mb_strtolower(($book['title'] ?? '').' '.implode(' ', $book['subjects'] ?? []).' '.implode(' ', $book['subject_categories'] ?? []));
+            if (!str_contains($haystack, $needle)) {
+                continue;
+            }
+            $id = $this->storeOpenStaxBook(
+                $book,
+                $subject !== '' ? $subject : $this->guessSubject($book['title'] ?? '', $book['subject_categories'][0] ?? ($book['subjects'][0] ?? 'General')),
+                $level !== '' && $level !== 'all' ? $level : 'all'
+            );
+            if ($id) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    private function searchOpenLibrary(string $query, string $subject, string $level): array
+    {
+        try {
+            $docs = Http::timeout(15)->withHeaders(['User-Agent' => self::UA])
+                ->get('https://openlibrary.org/search.json', [
+                    'q' => $query.' ebook_access:public',
+                    'limit' => 16,
+                    'fields' => 'key,title,author_name,cover_i,ia,ebook_access,language',
+                ])->json('docs') ?? [];
+        } catch (\Throwable) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($docs as $doc) {
+            $id = $this->storeOpenLibraryDoc(
+                $doc,
+                $subject !== '' ? $subject : $this->guessSubject($doc['title'] ?? ''),
+                $level !== '' && $level !== 'all' ? $level : 'all',
+                []
+            );
+            if ($id) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    private function openStaxCatalog(): array
+    {
+        return Cache::remember('openstax-catalog', now()->addDay(), function () {
+            try {
+                return Http::timeout(20)->withHeaders(['User-Agent' => self::UA])
+                    ->get('https://openstax.org/apps/cms/api/books/?format=json')
+                    ->json('books') ?? [];
+            } catch (\Throwable) {
+                return [];
+            }
+        });
+    }
+
+    private function storeOpenStaxBook(array $book, string $subject, string $level): ?int
+    {
+        $slug = $book['slug'] ?? '';
+        $pdf = $book['pdf_url'] ?? null;
+        $web = $book['webview_rex_link'] ?: ($book['webview_link'] ?? null);
+        if ($slug === '' || (!$pdf && !$web)) {
+            return null;
+        }
+
+        return Ebook::updateOrCreate(
+            ['source' => 'openstax', 'source_id' => $slug],
+            [
+                'title' => mb_substr($book['title'] ?? $slug, 0, 255),
+                'author' => 'OpenStax',
+                'subject' => $subject ?: 'General',
+                'level' => $level ?: 'all',
+                'cover_url' => $book['cover_url'] ?? null,
+                'read_url' => $web ?: $pdf,
+                'embed_url' => $pdf ?: $web,
+            ]
+        )->id;
     }
 
     private function importOpenLibrary(): int
@@ -132,45 +221,73 @@ class OpenEbookCatalogService
             }
 
             foreach ($docs as $doc) {
-                if (($doc['ebook_access'] ?? '') !== 'public') {
-                    continue;
+                if ($this->storeOpenLibraryDoc($doc, $query['subject'], $query['level'], $query['must'])) {
+                    $saved++;
                 }
-                $langs = $doc['language'] ?? [];
-                if ($langs && !array_intersect($langs, ['eng', 'en'])) {
-                    continue;
-                }
-                $title = (string) ($doc['title'] ?? '');
-                if ($query['must'] && !$this->titleHas($title, $query['must'])) {
-                    continue;
-                }
-                if ($this->titleHas($title, ['occult', 'witchcraft', 'plays'])) {
-                    continue;
-                }
-                $ia = $doc['ia'][0] ?? null;
-                $key = $doc['key'] ?? null;
-                if (!$ia || !$key) {
-                    continue;
-                }
-
-                Ebook::updateOrCreate(
-                    ['source' => 'openlibrary', 'source_id' => $key],
-                    [
-                        'title' => mb_substr($doc['title'] ?? 'Untitled', 0, 255),
-                        'author' => mb_substr(implode(', ', $doc['author_name'] ?? []), 0, 255) ?: null,
-                        'subject' => $query['subject'],
-                        'level' => $query['level'],
-                        'cover_url' => isset($doc['cover_i'])
-                            ? 'https://covers.openlibrary.org/b/id/'.$doc['cover_i'].'-M.jpg'
-                            : null,
-                        'read_url' => 'https://openlibrary.org'.$key,
-                        'embed_url' => 'https://archive.org/embed/'.$ia,
-                    ]
-                );
-                $saved++;
             }
         }
 
         return $saved;
+    }
+
+    private function storeOpenLibraryDoc(array $doc, string $subject, string $level, array $must): ?int
+    {
+        if (($doc['ebook_access'] ?? '') !== 'public') {
+            return null;
+        }
+        $langs = $doc['language'] ?? [];
+        if ($langs && !array_intersect($langs, ['eng', 'en', 'swa', 'sw'])) {
+            return null;
+        }
+        $title = (string) ($doc['title'] ?? '');
+        if ($must && !$this->titleHas($title, $must)) {
+            return null;
+        }
+        if ($this->titleHas($title, ['occult', 'witchcraft', 'plays'])) {
+            return null;
+        }
+        $ia = $doc['ia'][0] ?? null;
+        $key = $doc['key'] ?? null;
+        if (!$ia || !$key) {
+            return null;
+        }
+
+        return Ebook::updateOrCreate(
+            ['source' => 'openlibrary', 'source_id' => $key],
+            [
+                'title' => mb_substr($title !== '' ? $title : 'Untitled', 0, 255),
+                'author' => mb_substr(implode(', ', $doc['author_name'] ?? []), 0, 255) ?: null,
+                'subject' => $subject ?: 'General',
+                'level' => $level ?: 'all',
+                'cover_url' => isset($doc['cover_i'])
+                    ? 'https://covers.openlibrary.org/b/id/'.$doc['cover_i'].'-M.jpg'
+                    : null,
+                'read_url' => 'https://openlibrary.org'.$key,
+                'embed_url' => 'https://archive.org/embed/'.$ia,
+            ]
+        )->id;
+    }
+
+    private function guessSubject(string $title, string $fallback = 'General'): string
+    {
+        $map = [
+            'Biology' => ['biology'],
+            'Chemistry' => ['chemistry'],
+            'Physics' => ['physics', 'astronomy'],
+            'Mathematics' => ['algebra', 'mathematics', 'math'],
+            'Kiswahili' => ['swahili', 'kiswahili'],
+            'Geography' => ['geography'],
+            'History' => ['history', 'africa'],
+            'Computer Science' => ['computer', 'python', 'programming'],
+            'English' => ['literature', 'stories', 'story'],
+        ];
+        foreach ($map as $subject => $needles) {
+            if ($this->titleHas($title, $needles) || $this->titleHas($fallback, $needles)) {
+                return $subject;
+            }
+        }
+
+        return $fallback !== '' ? $fallback : 'General';
     }
 
     private function titleHas(string $title, array $needles): bool
