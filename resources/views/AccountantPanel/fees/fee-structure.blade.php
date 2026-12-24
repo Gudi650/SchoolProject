@@ -653,6 +653,6 @@
   });
 </script>
 
-@include('AccountantPanel.fees.feeStructureModal', ['schoolId' => $schoolId ?? null])
+@include('AccountantPanel.fees.feeStructureModal', ['schoolId' => $schoolId ?? null, 'schoolClasses' => $schoolClasses ?? collect()])
 
 

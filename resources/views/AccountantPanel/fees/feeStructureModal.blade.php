@@ -163,57 +163,13 @@
               <i data-lucide="chevron-down" class="w-4 h-4"></i>
             </div>
             <div id="classDropdownMenu" class="hidden absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+              @forelse($schoolClasses ?? [] as $class)
               <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value="0"> Nursery
+                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value="{{ $class->id }}"> {{ $class->name }}
               </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value="1"> Grade 1
-              </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value="2"> Grade 2
-              </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value=" 3"> Grade 3
-              </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value=" 4"> Grade 4
-              </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value=" 5"> Grade 5
-              </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value=" 6"> Grade 6
-              </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value=" 7"> Grade 7
-              </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value=" 8"> Grade 8
-              </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value=" 9"> Grade 9
-              </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value=" 10"> Grade 10
-              </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value=" 11"> Grade 11
-              </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value=" 12"> Grade 12
-              </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value=" 11"> Form 1
-              </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value=" 12"> Form 2
-              </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value=" 13"> Form 3
-              </label>
-              <label class="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                <input type="checkbox" name="classes[]" class="class-checkbox mr-2 rounded" value=" 14"> Form 4
-              </label>
+              @empty
+              <p class="px-3 py-2 text-sm text-slate-500">No classes for this school.</p>
+              @endforelse
             </div>
           </div>
         </div>
@@ -570,7 +526,7 @@
     });
 
     document.getElementById('previewSpecificBtn').addEventListener('click', () => {
-      const selectedClasses = Array.from(classCheckboxes).filter(cb => cb.checked).map(cb => cb.value);
+      const selectedClasses = Array.from(classCheckboxes).filter(cb => cb.checked).map(cb => (cb.parentElement?.textContent || '').trim());
       if (selectedClasses.length === 0) { alert('Please select at least one class'); return; }
       
       const specificComponents = document.querySelectorAll('input[name*="specific_components["][name*="[name]"]');
@@ -595,7 +551,7 @@
     // Class Dropdown
     classDropdownBtn.addEventListener('click', () => { classDropdownMenu.classList.toggle('hidden'); renderIcons(); });
     classCheckboxes.forEach(cb => cb.addEventListener('change', () => {
-      const selected = Array.from(classCheckboxes).filter(c => c.checked).map(c => c.value);
+      const selected = Array.from(classCheckboxes).filter(c => c.checked).map(c => (c.parentElement?.textContent || '').trim());
       selectedClassesDisplay.textContent = selected.length ? selected.join(', ') : 'Click to select classes...';
       selectedClassesDisplay.className = selected.length ? 'text-slate-900' : 'text-slate-500';
     }));

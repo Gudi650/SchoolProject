@@ -7,6 +7,7 @@ use App\Models\FeeStructure as ModelsFeeStructure;
 use App\Models\Teacher;
 use App\Services\AccountantContextService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class feestructure extends Controller
 {
@@ -68,8 +69,9 @@ class feestructure extends Controller
             }
             $components += count($sample->dynamic_attributes['all_components'] ?? []);
         }
+        $schoolClasses = ClassAvailable::where('school_id', $schoolId)->orderBy('name')->get();
         $stats = [
-            'classes' => ClassAvailable::where('school_id', $schoolId)->count(),
+            'classes' => $schoolClasses->count(),
             'components' => $components,
             'highest' => (float) ($all->max($totalOf) ?: 0),
         ];
@@ -80,6 +82,7 @@ class feestructure extends Controller
             'totalFees' => 0,
             'schoolId' => $schoolId,
             'stats' => $stats,
+            'schoolClasses' => $schoolClasses,
         ]);
     }
     
@@ -101,7 +104,7 @@ class feestructure extends Controller
                 'library_fee' => 'nullable|numeric|min:0',
                 'exam_fee' => 'nullable|numeric|min:0',
                 'classes' => 'nullable|array',
-                'classes.*' => 'integer|max:50',
+                'classes.*' => ['integer', Rule::exists('class_availables', 'id')->where('school_id', $schoolId)],
 
                 //custom fee components can be added here as an array
                 'all_components' => 'nullable|array',
