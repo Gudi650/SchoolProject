@@ -71,15 +71,15 @@
         <p class="text-xl sm:text-2xl font-bold text-slate-900">{{ $efficiency ?? 0 }}%</p>
         <p class="text-xs sm:text-sm {{ ($efficiency ?? 0) >= 80 ? 'text-green-600' : 'text-amber-600' }} mt-2">{{ ($efficiency ?? 0) >= 80 ? 'On track' : 'Needs follow-up' }}</p>
       </div>
-      <div class="hidden bg-white rounded-xl p-4 border border-amber-100 shadow-sm">
+      <div class="bg-white rounded-xl p-4 border border-amber-100 shadow-sm">
         <div class="flex items-center gap-3 mb-2">
           <div class="p-2 rounded-md bg-amber-100">
             <i data-lucide="clock" class="w-4 h-4 text-amber-600"></i>
           </div>
           <p class="text-xs sm:text-sm text-slate-600">Pending & Overdue</p>
         </div>
-        <p class="text-xl sm:text-2xl font-bold text-slate-900">{{ $fmt($pendingAmt ?? 0) }}</p>
-        <p class="text-xs sm:text-sm text-amber-600 mt-2">{{ max(0, ($students ?? 0) - ($paidStudents ?? 0)) }} students unpaid</p>
+        <p class="text-xl sm:text-2xl font-bold text-slate-900">{{ $fmt($overdueAmt ?? 0) }}</p>
+        <p class="text-xs sm:text-sm text-amber-600 mt-2">{{ number_format($overdueStudents ?? 0) }} students still owing vs fee structure</p>
       </div>
       <div class="bg-white rounded-xl p-4 border border-blue-100 shadow-sm">
         <div class="flex items-center gap-3 mb-2">
@@ -113,9 +113,9 @@
           <p class="text-xs text-slate-500">Collected (Cycle)</p>
           <p class="text-lg font-semibold text-slate-900 mt-1">{{ $fmt($mtd ?? 0) }}</p>
         </div>
-        <div class="hidden rounded-lg border border-slate-200 p-3">
+        <div class="rounded-lg border border-slate-200 p-3">
           <p class="text-xs text-slate-500">Fully Paid Students</p>
-          <p class="text-lg font-semibold text-slate-900 mt-1">{{ number_format($paidStudents ?? 0) }}</p>
+          <p class="text-lg font-semibold text-slate-900 mt-1">{{ number_format($fullyPaid ?? 0) }}</p>
         </div>
         <div class="rounded-lg border border-slate-200 p-3">
           <p class="text-xs text-slate-500">Expected / applicant</p>
@@ -133,9 +133,9 @@
           <p class="text-xs text-slate-500">Pending applications</p>
           <p class="text-lg font-semibold text-amber-600 mt-1">{{ number_format($pendingEnroll ?? 0) }} pending</p>
         </div>
-        <div class="hidden rounded-lg border border-slate-200 p-3">
+        <div class="rounded-lg border border-slate-200 p-3">
           <p class="text-xs text-slate-500">Overdue Cases</p>
-          <p class="text-lg font-semibold text-red-600 mt-1">{{ number_format(max(0, ($students ?? 0) - ($paidStudents ?? 0))) }} Students</p>
+          <p class="text-lg font-semibold text-red-600 mt-1">{{ number_format($overdueStudents ?? 0) }} Students</p>
         </div>
       </div>
     </div>

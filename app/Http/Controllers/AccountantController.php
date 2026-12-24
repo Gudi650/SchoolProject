@@ -22,6 +22,7 @@ use App\Models\studentEnrollDetails;
 use App\Services\AccountantContextService;
 use App\Services\BankingLedgerService;
 use App\Services\GlService;
+use App\Services\StudentFeeService;
 use Illuminate\Validation\ValidationException;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -32,6 +33,7 @@ class AccountantController extends Controller
         private AccountantContextService $accountantContext,
         private BankingLedgerService $ledger,
         private GlService $gl,
+        private StudentFeeService $fees,
     ) {
     }
 
@@ -755,8 +757,25 @@ class AccountantController extends Controller
             'Library Fee' => (float) $structures->sum('library_fee'),
         ];
         $feeConfigured = array_sum($feeParts);
-        $students = $schoolId ? Student::where('school_id', $schoolId)->count() : 0;
+        $studentRows = $schoolId ? Student::where('school_id', $schoolId)->get() : collect();
+        $students = $studentRows->count();
         $paidStudents = $schoolId ? (int) $pay()->distinct('student_id')->count('student_id') : 0;
+        $fullyPaid = 0;
+        $overdueStudents = 0;
+        $overdueAmt = 0.0;
+        if ($schoolId) {
+            $feeStructures = $this->fees->structures($schoolId);
+            $paidMap = $this->fees->paidByStudent($schoolId);
+            foreach ($studentRows as $s) {
+                $snap = $this->fees->snapshot($s, $feeStructures, (float) ($paidMap[$s->id] ?? 0));
+                if ($snap['status'] === 'paid') {
+                    $fullyPaid++;
+                } elseif (in_array($snap['status'], ['arrears', 'partial'], true)) {
+                    $overdueStudents++;
+                    $overdueAmt += max(0, (float) $snap['balance']);
+                }
+            }
+        }
         $pendingEnroll = $schoolId ? studentEnrollDetails::where('status', 'pending')->whereHas('studentEnrollment', fn ($q) => $q->where('school_id', $schoolId))->count() : 0;
         $admissionExpected = $schoolId ? (float) (SchoolAdmissionFee::where('school_id', $schoolId)->value('amount') ?? 0) : 0;
         $admissionCollected = $schoolId ? (float) $admPay()->whereNotNull('student_enroll_detail_id')->sum('amount') : 0;
@@ -865,7 +884,8 @@ class AccountantController extends Controller
             'schoolId', 'ytd', 'mtd', 'feeParts', 'feeConfigured', 'students', 'paidStudents',
             'pendingEnroll', 'matched', 'unmatched', 'pendingAmt', 'efficiency', 'reconPct',
             'trend', 'trendMax', 'units', 'recent', 'lowUnits', 'payCount', 'feesYtd', 'invoiceYtd', 'otherYtd', 'otherMtd', 'accounts',
-            'otherIncomes', 'otherVoidIds', 'admissionYtd', 'admissionMtd', 'admissionExpected', 'admissionCollected', 'admissionUnpaid'
+            'otherIncomes', 'otherVoidIds', 'admissionYtd', 'admissionMtd', 'admissionExpected', 'admissionCollected', 'admissionUnpaid',
+            'fullyPaid', 'overdueStudents', 'overdueAmt'
         ));
     }
 
