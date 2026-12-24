@@ -316,11 +316,12 @@ class GlService
             }
         }
 
+        [$cashIn, $cashOut, $cashNet] = $this->cashMoves($schoolId, $ids, $from, $to);
         $trend = [];
         for ($i = 5; $i >= 0; $i--) {
             $start = now()->subMonths($i)->startOfMonth();
             $end = now()->subMonths($i)->endOfMonth();
-            $s = $this->monthCash($schoolId, $ids, $start, $end);
+            $s = $this->cashMoves($schoolId, $ids, $start, $end);
             $trend[] = ['label' => $start->format('M Y'), 'in' => $s[0], 'out' => $s[1]];
         }
 
@@ -343,7 +344,9 @@ class GlService
             'surplus' => $surplus,
             'cash' => $cash,
             'cashOnHand' => $cashOnHand,
-            'cashNet' => $cash,
+            'cashIn' => $cashIn,
+            'cashOut' => $cashOut,
+            'cashNet' => $cashNet,
             'loansOut' => $loansOut,
             'byCategory' => collect(['Operating expenses' => $expensesPaid, 'Depreciation' => $depreciation]),
             'trend' => $trend,
@@ -365,17 +368,26 @@ class GlService
         ];
     }
 
-    private function monthCash(int $schoolId, $ids, Carbon $start, Carbon $end): array
+    private function cashMoves(int $schoolId, $ids, Carbon $start, Carbon $end): array
     {
-        $sum = function ($code, $col) use ($schoolId, $ids, $start, $end) {
-            return (float) GlJournalLine::where('gl_account_id', $ids[$code] ?? 0)
-                ->whereHas('journal', fn ($j) => $j->where('school_id', $schoolId)->whereBetween('posted_on', [$start->toDateString(), $end->toDateString()]))
-                ->sum($col);
-        };
-        $in = $sum('4000', 'credit') + $sum('4010', 'credit') + $sum('4020', 'credit') + $sum('4030', 'credit');
-        $out = $sum('5000', 'debit') + $sum('5100', 'debit');
+        $cashIds = array_values(array_filter([$ids['1000'] ?? null, $ids['1010'] ?? null]));
+        if ($cashIds === []) {
+            return [0.0, 0.0, 0.0];
+        }
+        $inPeriod = fn ($q) => $q->whereHas('journal', fn ($j) => $j->where('school_id', $schoolId)->whereBetween('posted_on', [$start->toDateString(), $end->toDateString()]));
+        $xferId = $ids['1999'] ?? 0;
+        $xferJournals = $xferId
+            ? $inPeriod(GlJournalLine::query()->where('gl_account_id', $xferId))->pluck('journal_id')
+            : collect();
+        $q = $inPeriod(GlJournalLine::query()->whereIn('gl_account_id', $cashIds));
+        if ($xferJournals->isNotEmpty()) {
+            $q->whereNotIn('journal_id', $xferJournals);
+        }
+        $row = $q->selectRaw('COALESCE(SUM(debit),0) d, COALESCE(SUM(credit),0) c')->first();
+        $in = (float) ($row->d ?? 0);
+        $out = (float) ($row->c ?? 0);
 
-        return [$in, $out];
+        return [$in, $out, round($in - $out, 2)];
     }
 
     private function write(int $schoolId, $date, ?string $desc, string $source, ?int $sourceId, array $lines, bool $lock): void

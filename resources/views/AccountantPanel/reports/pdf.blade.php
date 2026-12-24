@@ -35,7 +35,8 @@
       <tr><td>Period cash</td><td class="r">{{ $fmt($cash) }}</td></tr>
       <tr><td>Cash on hand</td><td class="r">{{ $fmt($cashOnHand) }}</td></tr>
       <tr><td>Overdue invoices</td><td class="r">{{ $fmt($overdue) }}</td></tr>
-      <tr><td>Recorded expenses</td><td class="r">{{ $fmt($expensesAll) }}</td></tr>
+      <tr><td>Paid expenses + depreciation</td><td class="r">{{ $fmt($expensesAll) }}</td></tr>
+      <tr><td>Unpaid bills (module)</td><td class="r">{{ $fmt($expensesUnpaid ?? 0) }}</td></tr>
     </table>
   @elseif($type === 'pl')
     <table>
@@ -61,11 +62,12 @@
       <tr><td>Admission money</td><td class="r">{{ $fmt($admissionIncome ?? 0) }}</td></tr>
       <tr><td>Donations / grants / other</td><td class="r">{{ $fmt($otherIncome ?? 0) }}</td></tr>
       <tr><td>Asset disposal gain / (loss)</td><td class="r">{{ $fmt($disposalGain ?? 0) }}</td></tr>
-      <tr><td class="b">Cash in</td><td class="r b">{{ $fmt($income) }}</td></tr>
+      <tr><td class="b">Cash in (1000+1010)</td><td class="r b">{{ $fmt($cashIn ?? 0) }}</td></tr>
       <tr><td>Payroll</td><td class="r">{{ $fmt($payroll) }}</td></tr>
       <tr><td>Paid expenses</td><td class="r">{{ $fmt($expensesPaid) }}</td></tr>
       <tr><td>Staff loans disbursed</td><td class="r">{{ $fmt($loansOut) }}</td></tr>
-      <tr><td class="b">Net cash</td><td class="r b">{{ $fmt($cashNet) }}</td></tr>
+      <tr><td class="b">Cash out (1000+1010)</td><td class="r b">{{ $fmt($cashOut ?? 0) }}</td></tr>
+      <tr><td class="b">Net cash</td><td class="r b">{{ $fmt($cashNet ?? 0) }}</td></tr>
     </table>
   @elseif($type === 'trial')
     <table>

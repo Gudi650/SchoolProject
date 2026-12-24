@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Expense;
 use App\Models\Invoice;
 use App\Services\AccountantContextService;
 use App\Services\GlService;
@@ -79,6 +80,10 @@ class ReportController extends Controller
         $data['schoolId'] = $schoolId;
         $data['from'] = $from;
         $data['to'] = $to;
+        $data['expensesUnpaid'] = (float) Expense::where('school_id', $schoolId)
+            ->where('status', 'pending')
+            ->whereBetween('expense_date', [$from->toDateString(), $to->toDateString()])
+            ->sum('amount');
 
         return $data;
     }

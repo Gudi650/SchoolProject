@@ -39,7 +39,7 @@
       <div class="bg-white border rounded-xl p-4"><p class="text-xs text-slate-500">Surplus / deficit</p><p class="text-xl font-bold {{ $surplus >= 0 ? 'text-green-700' : 'text-red-700' }}">{{ $fmt($surplus) }}</p><p class="text-xs text-slate-500 mt-1">Period cash {{ $fmt($cash) }}</p></div>
       <div class="bg-white border rounded-xl p-4"><p class="text-xs text-slate-500">Cash on hand</p><p class="text-xl font-bold">{{ $fmt($cashOnHand) }}</p></div>
       <div class="bg-white border rounded-xl p-4"><p class="text-xs text-slate-500">Overdue invoices</p><p class="text-xl font-bold text-red-700">{{ $fmt($overdue) }}</p></div>
-      <div class="bg-white border rounded-xl p-4"><p class="text-xs text-slate-500">Recorded expenses</p><p class="text-xl font-bold">{{ $fmt($expensesAll) }}</p><p class="text-xs text-slate-500 mt-1">Includes unpaid</p></div>
+      <div class="bg-white border rounded-xl p-4"><p class="text-xs text-slate-500">Paid expenses + depreciation</p><p class="text-xl font-bold">{{ $fmt($expensesAll) }}</p><p class="text-xs text-slate-500 mt-1">Unpaid bills (module) {{ $fmt($expensesUnpaid ?? 0) }} · not in this total</p></div>
     </div>
 
     <div class="grid sm:grid-cols-2 gap-4">
