@@ -47,7 +47,7 @@
           <div class="bg-white rounded-xl p-4 sm:p-6 border border-indigo-100 shadow-sm">
             <p class="text-xs sm:text-sm text-slate-600">Spent (period)</p>
             <p class="text-xl sm:text-2xl font-bold text-slate-900 mt-2">{{ $fmt($stats['spent'] ?? 0) }}</p>
-            <p class="text-xs sm:text-sm text-slate-600 mt-2">Paid expenses + payroll gross</p>
+            <p class="text-xs sm:text-sm text-slate-600 mt-2">All paid spend in the period, including unbudgeted</p>
           </div>
           <div class="bg-white rounded-xl p-4 sm:p-6 border border-green-100 shadow-sm">
             <p class="text-xs sm:text-sm text-slate-600">Remaining</p>

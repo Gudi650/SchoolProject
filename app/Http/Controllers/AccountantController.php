@@ -446,6 +446,7 @@ class AccountantController extends Controller
 
         $spentByCategory = collect();
         $payrollSpent = 0.0;
+        $orphanBank = 0.0;
         if ($schoolId && $latest?->start_date && $latest?->end_date) {
             $from = $latest->start_date;
             $to = $latest->end_date;
@@ -461,14 +462,25 @@ class AccountantController extends Controller
                 ->whereDate('pay_period_end', '>=', $from)
                 ->selectRaw('COALESCE(SUM(base_salary + total_allowances), 0) as gross')
                 ->value('gross');
+            $orphanBank = (float) BankTransaction::where('school_id', $schoolId)
+                ->where('type', 'debit')
+                ->where('source', 'expense')
+                ->whereNull('source_id')
+                ->whereDate('occurred_at', '>=', $from)
+                ->whereDate('occurred_at', '<=', $to)
+                ->sum('amount');
         }
 
         $salaryKeys = ['payroll', 'salary', 'salaries', 'wages'];
         $spent = 0.0;
         $categoryVariance = collect();
+        $lineKeys = [];
+        $hasPayrollLine = false;
         if ($latest) {
             foreach ($latest->categories->groupBy(fn ($l) => strtolower(trim((string) $l->expense_type))) as $key => $lines) {
+                $lineKeys[] = $key;
                 $isPayroll = in_array($key, $salaryKeys, true);
+                $hasPayrollLine = $hasPayrollLine || $isPayroll;
                 $raw = $isPayroll ? $payrollSpent : (float) ($spentByCategory[$key] ?? 0);
                 $plan = (float) $lines->sum('amount');
                 $categoryVariance->push([
@@ -480,6 +492,23 @@ class AccountantController extends Controller
                 ]);
                 $spent += $raw;
             }
+        }
+        $unbudgeted = (float) $spentByCategory
+            ->reject(fn ($_, $cat) => in_array((string) $cat, $lineKeys, true))
+            ->sum();
+        if (! $hasPayrollLine) {
+            $unbudgeted += $payrollSpent;
+        }
+        $unbudgeted += $orphanBank;
+        if ($unbudgeted > 0.009) {
+            $categoryVariance->push([
+                'name' => 'Unbudgeted',
+                'plan' => 0,
+                'spent' => $unbudgeted,
+                'remaining' => -$unbudgeted,
+                'payroll' => false,
+            ]);
+            $spent += $unbudgeted;
         }
 
         $departmentTotals = $latest
