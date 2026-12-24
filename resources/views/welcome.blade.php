@@ -12,18 +12,21 @@
       <div class="content bg-white rounded shadow">
         <div class="contentHeading flex items-center p-8 border-b border-gray-100 bg-indigo-50">
           <div class="image mr-4">
-            <img src="../StudentPanel/image.png" alt="avatar" class="h-24 w-24 rounded-full object-cover ring-2 ring-white">
+            <img src="../StudentPanel/image.png" alt="avatar" class="hidden h-24 w-24 rounded-full object-cover ring-2 ring-white">
+            <div class="h-24 w-24 rounded-full ring-2 ring-white bg-indigo-600 text-white flex items-center justify-center text-3xl">
+              <i class="bi bi-person-fill" aria-hidden="true"></i>
+            </div>
           </div>
           <div class="info">
             <!--checking if there is a student object-->
             @if ($student)
-              <h2 class="text-lg font-bold">{{ $student->fname }} {{ $student->lname }}</h2>
-              <p class="text-sm text-gray-500">Class: {{ $student->class }}</p>
-              <p class="text-sm text-gray-500">Admission No: {{ $student->id }}</p>
+              <h2 class="text-lg font-bold">{{ trim($student->fname.' '.$student->lname) }}</h2>
+              <p class="text-sm text-gray-500">Class: {{ $student->classAvailables->name ?? '—' }}</p>
+              <p class="text-sm text-gray-500">ID: {{ $student->id }}</p>
             @else
-              <h2 class="text-lg font-bold">Student Name</h2>
-              <p class="text-sm text-gray-500">Class: N/A</p>
-              <p class="text-sm text-gray-500">Admission No: N/A</p>
+              <h2 class="text-lg font-bold">No student profile</h2>
+              <p class="text-sm text-gray-500">Class: —</p>
+              <p class="text-sm text-gray-500">ID: —</p>
             @endif
           </div>
         </div>

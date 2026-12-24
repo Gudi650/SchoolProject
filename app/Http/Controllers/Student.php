@@ -35,6 +35,7 @@ class Student extends Controller
         }
 
         $student = $this->studentContext->loggedInStudent();
+        $student?->loadMissing(['classAvailables', 'parent_data']);
 
         // retrieve the parents data
         $parent = $student ? $student->parent_data : null;
