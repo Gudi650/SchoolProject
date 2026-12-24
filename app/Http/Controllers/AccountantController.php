@@ -90,6 +90,7 @@ class AccountantController extends Controller
             $payrollTrend[] = [
                 'label' => $start->format('M Y'),
                 'total' => (float) PayrollRun::where('school_id', $schoolId)
+                    ->whereIn('status', ['processed', 'paid'])
                     ->whereBetween('created_at', [$start, $end])
                     ->sum('net_salary'),
             ];
@@ -122,7 +123,6 @@ class AccountantController extends Controller
         $alerts = array_values(array_filter([
             ($stats['pendingLoans'] ?? 0) > 0 ? ['text' => $stats['pendingLoans'] . ' loan(s) need review', 'url' => route('accounting.proposalManagement')] : null,
             ($stats['approvedLoans'] ?? 0) > 0 ? ['text' => $stats['approvedLoans'] . ' loan(s) ready to disburse', 'url' => route('accounting.loanDisbursements')] : null,
-            ($stats['pendingEnrollments'] ?? 0) > 0 ? ['text' => $stats['pendingEnrollments'] . ' enrollment pending', 'url' => route('accounting.enrollmentIncome')] : null,
             $budgetTotal <= 0 ? ['text' => 'No budget set', 'url' => route('accounting.createBudget')] : null,
             ($overdueInv = Invoice::where('school_id', $schoolId)->whereIn('status', ['sent', 'partial'])->whereDate('due_date', '<', today())->count()) > 0
                 ? ['text' => $overdueInv.' invoice(s) overdue', 'url' => route('accounting.invoiceManagement')] : null,
