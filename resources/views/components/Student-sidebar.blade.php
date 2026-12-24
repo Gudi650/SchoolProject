@@ -35,6 +35,10 @@
             <i class="bi bi-book"></i> Library
         </a>
 
+    <a href="{{ route('student.read') }}" class="{{ $navBase }} {{ request()->routeIs('student.read') ? $navActive : $navInactive }}">
+            <i class="bi bi-journal-richtext"></i> Read
+        </a>
+
     <a href="{{ route('student.health') }}" class="{{ $navBase }} {{ request()->routeIs('student.health') ? $navActive : $navInactive }}">
             <i class="bi bi-heart-pulse"></i> Health Status
         </a>
