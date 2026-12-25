@@ -47,6 +47,17 @@ class Student extends Controller
         return view('welcome', compact('student', 'parent'));
     }
 
+    public function showLibrary()
+    {
+        $student = $this->studentContext->loggedInStudent();
+        $visits = 0;
+        $borrowed = 0;
+        $current = 0;
+        $records = collect();
+
+        return view('StudentPanel.library', compact('student', 'visits', 'borrowed', 'current', 'records'));
+    }
+
     public function showFees()
     {
         $student = $this->studentContext->loggedInStudent();

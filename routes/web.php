@@ -52,7 +52,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/student-panel/timetable', [Student::class, 'showTimetable'])->name('student.timetable');
 
-    Route::view('/student-panel/library', 'StudentPanel.library')->name('student.library');
+    Route::get('/student-panel/library', [Student::class, 'showLibrary'])->name('student.library');
     Route::get('/student-panel/read', [Student::class, 'showRead'])->name('student.read');
 
     Route::get('/student-panel/feespayment', [Student::class, 'showFees'])->name('student.feespayment');

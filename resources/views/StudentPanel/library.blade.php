@@ -7,7 +7,7 @@
           <h1 class="text-xl font-medium">Library</h1>
         </div>
         <div class="flex items-center gap-3">
-          <div class="text-sm text-gray-500">Visits: <span id="visitCount">0</span></div>
+          <div class="text-sm text-gray-500">Visits: <span id="visitCount">{{ $visits ?? 0 }}</span></div>
           <div class="text-xs text-gray-400">(Visits are recorded by library staff)</div>
         </div>
       </header>
@@ -16,9 +16,9 @@
         <div class="flex items-center justify-between mb-4">
           <div>
             <h2 class="text-lg font-semibold">Your Library Activity</h2>
-            <p class="text-sm text-gray-500">Track visits and borrowed books (local demo).</p>
+            <p class="text-sm text-gray-500">Paper loans from the librarian. E-books are on <a href="{{ route('student.read') }}" class="text-indigo-600 font-medium">Read</a>.</p>
           </div>
-          <div class="space-x-2">
+          <div class="hidden space-x-2">
             <button id="addBorrowBtn" class="px-3 py-1 bg-green-600 text-white rounded text-sm"><i class="bi bi-plus-lg"></i> Borrow Book</button>
             <button id="clearBtn" class="px-3 py-1 bg-red-50 text-red-600 border border-red-100 rounded text-sm">Clear Demo</button>
           </div>
@@ -27,15 +27,15 @@
         <div class="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
           <div class="p-4 bg-indigo-50 rounded">
             <div class="text-sm text-gray-500">Total Visits</div>
-            <div id="totalVisits" class="text-2xl font-semibold">0</div>
+            <div id="totalVisits" class="text-2xl font-semibold">{{ $visits ?? 0 }}</div>
           </div>
           <div class="p-4 bg-green-50 rounded">
             <div class="text-sm text-gray-500">Books Borrowed</div>
-            <div id="booksBorrowed" class="text-2xl font-semibold">0</div>
+            <div id="booksBorrowed" class="text-2xl font-semibold">{{ $borrowed ?? 0 }}</div>
           </div>
           <div class="p-4 bg-yellow-50 rounded">
             <div class="text-sm text-gray-500">Currently Borrowed</div>
-            <div id="currentlyBorrowed" class="text-2xl font-semibold">0</div>
+            <div id="currentlyBorrowed" class="text-2xl font-semibold">{{ $current ?? 0 }}</div>
           </div>
         </div>
 
@@ -75,7 +75,7 @@
         <div>
           <h3 class="font-medium mb-3">Borrow Records</h3>
           <div id="recordsContainer" class="space-y-3">
-            <!-- records injected here -->
+            <p class="text-sm text-gray-500">No loans yet. The librarian will record check-out here.</p>
           </div>
         </div>
       </div>
