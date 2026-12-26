@@ -1,6 +1,6 @@
 @php
   $user = auth()->user();
-  $name = $user?->name ?? 'Warden';
+  $name = trim(($user?->fname ?? '').' '.($user?->lname ?? '')) ?: 'Warden';
   $role = $user?->roles ?? 'hostel';
 @endphp
 <!doctype html>

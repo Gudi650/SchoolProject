@@ -37,6 +37,7 @@ use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\Teacherprofile;
 use App\Http\Controllers\TeacherregistrationController;
 use App\Http\Controllers\TeacherRoleController;
+use App\Http\Controllers\HostelBuildingController;
 use App\Http\Controllers\LibraryCatalogController;
 use App\Models\PayrollConfigurations;
 use Illuminate\Support\Facades\Route;
@@ -693,16 +694,19 @@ Route::get('/library-settings',function(){
     return view('LibraryPanel.settings.library');
 })->name('library.settings');
 
-Route::get('/hostel-dashboard', fn () => view('HostelPanel.dashboard'))->name('hostel.dashboard');
-Route::get('/hostel-buildings', fn () => view('HostelPanel.buildings'))->name('hostel.buildings');
-Route::get('/hostel-rooms', fn () => view('HostelPanel.rooms'))->name('hostel.rooms');
-Route::get('/hostel-rooms/{room}', fn ($room) => view('HostelPanel.room-show', ['roomId' => $room]))->name('hostel.rooms.show');
-Route::get('/hostel-allocations', fn () => view('HostelPanel.allocations'))->name('hostel.allocations');
-Route::get('/hostel-checkin', fn () => view('HostelPanel.checkin'))->name('hostel.checkin');
-Route::get('/hostel-visitors', fn () => view('HostelPanel.visitors'))->name('hostel.visitors');
-Route::get('/hostel-incidents', fn () => view('HostelPanel.incidents'))->name('hostel.incidents');
-Route::get('/hostel-fees', fn () => view('HostelPanel.fees'))->name('hostel.fees');
-Route::get('/hostel-settings', fn () => view('HostelPanel.settings'))->name('hostel.settings');
+Route::middleware(['auth', 'hostel'])->group(function () {
+    Route::get('/hostel-dashboard', fn () => view('HostelPanel.dashboard'))->name('hostel.dashboard');
+    Route::get('/hostel-buildings', [HostelBuildingController::class, 'index'])->name('hostel.buildings');
+    Route::post('/hostel-buildings', [HostelBuildingController::class, 'store'])->name('hostel.buildings.store');
+    Route::get('/hostel-rooms', fn () => view('HostelPanel.rooms'))->name('hostel.rooms');
+    Route::get('/hostel-rooms/{room}', fn ($room) => view('HostelPanel.room-show', ['roomId' => $room]))->name('hostel.rooms.show');
+    Route::get('/hostel-allocations', fn () => view('HostelPanel.allocations'))->name('hostel.allocations');
+    Route::get('/hostel-checkin', fn () => view('HostelPanel.checkin'))->name('hostel.checkin');
+    Route::get('/hostel-visitors', fn () => view('HostelPanel.visitors'))->name('hostel.visitors');
+    Route::get('/hostel-incidents', fn () => view('HostelPanel.incidents'))->name('hostel.incidents');
+    Route::get('/hostel-fees', fn () => view('HostelPanel.fees'))->name('hostel.fees');
+    Route::get('/hostel-settings', fn () => view('HostelPanel.settings'))->name('hostel.settings');
+});
 
 
 

@@ -123,6 +123,10 @@ class TeacherregistrationController extends Controller
             $this->accountantContext->syncSchoolSession($user);
 
             return redirect()->route('accounting.dashboard')->with('success', 'Profile linked. Welcome to the finance dashboard.');
+        } elseif (in_array($user->roles, ['warden', 'admin'], true)) {
+            $this->accountantContext->syncSchoolSession($user);
+
+            return redirect()->route('hostel.dashboard')->with('success', 'Profile linked. Welcome to the hostel panel.');
         }
 
         return redirect()->route('showlogin');
@@ -179,6 +183,14 @@ class TeacherregistrationController extends Controller
 
         if ($user->roles === 'accountant') {
             return 'accountant';
+        }
+
+        if ($user->roles === 'warden') {
+            return 'warden';
+        }
+
+        if ($user->roles === 'admin') {
+            return 'admin';
         }
 
         return 'teacher';

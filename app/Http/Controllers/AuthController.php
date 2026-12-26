@@ -41,6 +41,15 @@ class AuthController extends Controller
             return redirect()->route('library.dashboard');
         }
 
+        if (in_array($user->roles, ['warden', 'admin'], true)) {
+            if ($this->accountantContext->resolveSchoolIdForUser($user)) {
+                return redirect()->route('hostel.dashboard');
+            }
+
+            return redirect()->route('showteacherregistration')
+                ->with('info', 'Link your school profile to access the hostel panel.');
+        }
+
         return redirect()->route('student.homepage');
     }
 
@@ -57,6 +66,10 @@ class AuthController extends Controller
         }
 
         if ($user->roles === 'librarian') {
+            return redirect()->route('showteacherregistration');
+        }
+
+        if (in_array($user->roles, ['warden', 'admin'], true)) {
             return redirect()->route('showteacherregistration');
         }
 
@@ -124,7 +137,7 @@ class AuthController extends Controller
         $validatedData = $request->validate([
             'fname' => 'required|string|max:255',
             'lname' => 'required|string|max:255',
-            'role' => 'required|string|in:student,teacher,admin,librarian,accountant',
+            'role' => 'required|string|in:student,teacher,admin,librarian,accountant,warden',
             'email' => 'required|email|unique:users,email',
             'email_confirmation' => 'required|same:email',
             'password' => 'required|string|min:8|confirmed',

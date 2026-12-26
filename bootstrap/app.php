@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'accountant' => \App\Http\Middleware\EnsureAccountant::class,
+            'hostel' => \App\Http\Middleware\EnsureHostel::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

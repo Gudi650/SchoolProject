@@ -53,6 +53,8 @@
             <option value="teacher">Teacher</option>
             <option value="librarian">Librarian</option>
             <option value="accountant">Accountant</option>
+            <option value="warden">Warden</option>
+            <option value="admin">Admin</option>
           </select>
 
           <!--check school from database-->

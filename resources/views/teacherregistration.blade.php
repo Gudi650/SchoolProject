@@ -36,6 +36,10 @@
             Librarian Registration
           @elseif ($role == 'accountant')
             Accountant profile
+          @elseif ($role == 'warden')
+            Warden Registration
+          @elseif ($role == 'admin')
+            Admin profile
           @endif
         </h1>
         
