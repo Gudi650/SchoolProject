@@ -20,16 +20,21 @@
   <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
     @forelse ($buildings as $building)
       @php $gender = $building->gender === 'boys' ? 'Boys' : 'Girls'; @endphp
+      @php
+        $beds = (int) $building->beds_count;
+        $occ = (int) $building->occupied_beds_count;
+        $pct = $beds > 0 ? round($occ / $beds * 100) : 0;
+      @endphp
       <a href="{{ route('hostel.rooms', ['building' => $building->code]) }}" class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 hover:border-indigo-200 hover:shadow-md transition">
         <div class="flex items-start justify-between mb-4">
           <div class="w-11 h-11 rounded-lg bg-indigo-50 text-indigo-600 grid place-items-center font-bold">{{ $building->code }}</div>
           <span class="text-xs px-2 py-1 rounded-full {{ $building->gender === 'boys' ? 'bg-sky-50 text-sky-700' : 'bg-rose-50 text-rose-700' }}">{{ $gender }}</span>
         </div>
         <h2 class="font-semibold">{{ $building->name }}</h2>
-        <p class="text-xs text-slate-500 mt-1">{{ $building->floors }} {{ $building->floors === 1 ? 'floor' : 'floors' }} · 0 rooms</p>
+        <p class="text-xs text-slate-500 mt-1">{{ $building->floors }} {{ $building->floors === 1 ? 'floor' : 'floors' }} · {{ $building->rooms_count }} {{ $building->rooms_count === 1 ? 'room' : 'rooms' }}</p>
         <div class="mt-4">
-          <div class="flex justify-between text-xs mb-1"><span>0/0 beds</span><span>0%</span></div>
-          <div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-500" style="width:0%"></div></div>
+          <div class="flex justify-between text-xs mb-1"><span>{{ $occ }}/{{ $beds }} beds</span><span>{{ $pct }}%</span></div>
+          <div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full {{ $beds > 0 && $occ === $beds ? 'bg-amber-500' : 'bg-indigo-500' }}" style="width:{{ $pct }}%"></div></div>
         </div>
       </a>
     @empty

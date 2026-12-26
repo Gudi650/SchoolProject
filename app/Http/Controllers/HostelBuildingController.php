@@ -16,6 +16,8 @@ class HostelBuildingController extends Controller
     public function index()
     {
         $buildings = HostelBuilding::where('school_id', $this->accountantContext->requireSchoolId())
+            ->withCount(['rooms', 'beds'])
+            ->withCount(['beds as occupied_beds_count' => fn ($q) => $q->where('hostel_beds.status', 'occupied')])
             ->orderBy('name')
             ->get();
 

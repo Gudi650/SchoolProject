@@ -1,17 +1,3 @@
-@php
-  $rooms = [
-    ['id'=>'A-04','building'=>'A','gender'=>'Boys','floor'=>1,'cap'=>4,'occ'=>3,'status'=>'Occupied'],
-    ['id'=>'A-08','building'=>'A','gender'=>'Boys','floor'=>2,'cap'=>4,'occ'=>2,'status'=>'Occupied'],
-    ['id'=>'A-11','building'=>'A','gender'=>'Boys','floor'=>2,'cap'=>4,'occ'=>0,'status'=>'Vacant'],
-    ['id'=>'B-12','building'=>'B','gender'=>'Boys','floor'=>1,'cap'=>4,'occ'=>4,'status'=>'Occupied'],
-    ['id'=>'B-03','building'=>'B','gender'=>'Boys','floor'=>1,'cap'=>4,'occ'=>0,'status'=>'Maintenance'],
-    ['id'=>'C-02','building'=>'C','gender'=>'Girls','floor'=>1,'cap'=>4,'occ'=>3,'status'=>'Occupied'],
-    ['id'=>'C-07','building'=>'C','gender'=>'Girls','floor'=>2,'cap'=>4,'occ'=>1,'status'=>'Occupied'],
-    ['id'=>'D-01','building'=>'D','gender'=>'Girls','floor'=>1,'cap'=>4,'occ'=>0,'status'=>'Vacant'],
-  ];
-  $filter = request('building');
-  if ($filter) $rooms = array_values(array_filter($rooms, fn ($r) => $r['building'] === $filter));
-@endphp
 <x-Hostel-sidebar>
   <x-slot name="title">Rooms</x-slot>
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -19,49 +5,72 @@
       <h1 class="text-2xl font-bold">Rooms</h1>
       <p class="text-sm text-slate-500 mt-1">Open a room to see the bed map</p>
     </div>
-    <button type="button" data-open-modal="#add-room" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700">
+    <button type="button" data-open-modal="#add-room" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700" @disabled($buildings->isEmpty())>
       <i data-lucide="plus" class="w-4 h-4"></i> Add room
     </button>
   </div>
+
+  @if (session('status'))
+    <div class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('status') }}</div>
+  @endif
+  @if ($errors->any())
+    <div class="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ $errors->first() }}</div>
+  @endif
+
   <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 flex flex-wrap gap-2">
-    <a href="{{ route('hostel.rooms') }}" class="px-3 py-1.5 text-sm rounded-lg {{ !$filter ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-50 text-slate-600' }}">All</a>
-    @foreach (['A','B','C','D'] as $b)
-      <a href="{{ route('hostel.rooms', ['building'=>$b]) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $filter===$b ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-50 text-slate-600' }}">Block {{ $b }}</a>
+    <a href="{{ route('hostel.rooms') }}" class="px-3 py-1.5 text-sm rounded-lg {{ $filter === '' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-50 text-slate-600' }}">All</a>
+    @foreach ($buildings as $building)
+      <a href="{{ route('hostel.rooms', ['building' => $building->code]) }}" class="px-3 py-1.5 text-sm rounded-lg {{ $filter === $building->code ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-50 text-slate-600' }}">{{ $building->name }}</a>
     @endforeach
   </div>
+
   <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-    @foreach ($rooms as $room)
+    @forelse ($rooms as $room)
       @php
-        $chip = $room['status']==='Vacant' ? 'bg-emerald-50 text-emerald-700' : ($room['status']==='Maintenance' ? 'bg-amber-50 text-amber-700' : ($room['occ']===$room['cap'] ? 'bg-rose-50 text-rose-700' : 'bg-indigo-50 text-indigo-700'));
+        $occ = (int) $room->occupied_beds_count;
+        $cap = (int) $room->capacity;
+        $status = $room->status === 'maintenance' ? 'Maintenance' : ($occ === 0 ? 'Vacant' : 'Occupied');
+        $chip = $status === 'Vacant' ? 'bg-emerald-50 text-emerald-700' : ($status === 'Maintenance' ? 'bg-amber-50 text-amber-700' : ($occ === $cap ? 'bg-rose-50 text-rose-700' : 'bg-indigo-50 text-indigo-700'));
+        $gender = $room->building->gender === 'boys' ? 'Boys' : 'Girls';
       @endphp
-      <a href="{{ route('hostel.rooms.show', $room['id']) }}" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm hover:border-indigo-200 hover:shadow-md">
+      <a href="{{ route('hostel.rooms.show', $room) }}" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm hover:border-indigo-200 hover:shadow-md">
         <div class="flex items-center justify-between mb-3">
-          <p class="font-semibold">{{ $room['id'] }}</p>
-          <span class="text-[10px] px-2 py-0.5 rounded-full {{ $chip }}">{{ $room['status'] }}</span>
+          <p class="font-semibold">{{ $room->building->code }}-{{ $room->room_number }}</p>
+          <span class="text-[10px] px-2 py-0.5 rounded-full {{ $chip }}">{{ $status }}</span>
         </div>
-        <p class="text-xs text-slate-500">Block {{ $room['building'] }} · {{ $room['gender'] }} · Floor {{ $room['floor'] }}</p>
+        <p class="text-xs text-slate-500">{{ $room->building->name }} · {{ $gender }} · Floor {{ $room->floor }}</p>
         <div class="mt-3 flex gap-1">
-          @for ($i=1; $i<=$room['cap']; $i++)
-            <span class="h-2 flex-1 rounded-full {{ $i <= $room['occ'] ? 'bg-indigo-500' : 'bg-emerald-300' }}"></span>
+          @for ($i = 1; $i <= $cap; $i++)
+            <span class="h-2 flex-1 rounded-full {{ $i <= $occ ? 'bg-indigo-500' : 'bg-emerald-300' }}"></span>
           @endfor
         </div>
-        <p class="text-xs text-slate-500 mt-2">{{ $room['occ'] }}/{{ $room['cap'] }} beds</p>
+        <p class="text-xs text-slate-500 mt-2">{{ $occ }}/{{ $cap }} beds</p>
       </a>
-    @endforeach
+    @empty
+      <div class="col-span-full rounded-xl border border-dashed border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+        {{ $buildings->isEmpty() ? 'Add a building first, then create rooms.' : 'No rooms yet. Add the first room to get started.' }}
+      </div>
+    @endforelse
   </section>
 
-  <div id="add-room" data-modal class="hidden fixed inset-0 z-50 bg-slate-900/40 grid place-items-center p-4">
-    <div class="bg-white rounded-xl w-full max-w-md p-6 shadow-xl">
+  <div id="add-room" data-modal class="{{ $errors->any() ? '' : 'hidden' }} fixed inset-0 z-50 bg-slate-900/40 grid place-items-center p-4">
+    <form method="POST" action="{{ route('hostel.rooms.store') }}" class="bg-white rounded-xl w-full max-w-md p-6 shadow-xl">
+      @csrf
       <h3 class="font-semibold mb-4">Add room</h3>
       <div class="space-y-3">
-        <input class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Room number" />
-        <select class="w-full border rounded-lg px-3 py-2 text-sm"><option>Block A</option><option>Block B</option><option>Block C</option><option>Block D</option></select>
-        <input type="number" class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Beds" value="4" />
+        <input name="room_number" value="{{ old('room_number') }}" required class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Room number" />
+        <select name="hostel_building_id" required class="w-full border rounded-lg px-3 py-2 text-sm">
+          @foreach ($buildings as $building)
+            <option value="{{ $building->id }}" @selected((string) old('hostel_building_id') === (string) $building->id)>{{ $building->name }} · {{ $building->gender === 'boys' ? 'Boys' : 'Girls' }}</option>
+          @endforeach
+        </select>
+        <input name="floor" type="number" min="1" max="20" value="{{ old('floor', 1) }}" required class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Floor" />
+        <input name="capacity" type="number" min="1" max="12" value="{{ old('capacity', 4) }}" required class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Beds" />
       </div>
       <div class="mt-5 flex justify-end gap-2">
-        <button data-close-modal class="px-4 py-2 text-sm border rounded-lg">Cancel</button>
-        <button data-close-modal class="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg">Save</button>
+        <button type="button" data-close-modal class="px-4 py-2 text-sm border rounded-lg">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg">Save</button>
       </div>
-    </div>
+    </form>
   </div>
 </x-Hostel-sidebar>
