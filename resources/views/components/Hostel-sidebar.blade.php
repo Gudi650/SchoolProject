@@ -60,7 +60,7 @@
             ];
           @endphp
           @foreach ($links as [$route, $icon, $label])
-            @if($route !== 'hostel.checkin')
+            @if($route !== 'hostel.checkin' && $route !== 'hostel.fees' && $route !== 'hostel.settings' && $route !== 'hostel.incidents')
               @php $active = Route::is($route) || ($route === 'hostel.rooms' && Route::is('hostel.rooms.show')); @endphp
               
               <a href="{{ route($route) }}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 {{ $active ? 'bg-brand-50 font-medium text-brand-700' : 'text-slate-600 hover:bg-slate-100' }}">

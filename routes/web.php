@@ -39,6 +39,7 @@ use App\Http\Controllers\TeacherregistrationController;
 use App\Http\Controllers\TeacherRoleController;
 use App\Http\Controllers\HostelAllocationController;
 use App\Http\Controllers\HostelBuildingController;
+use App\Http\Controllers\HostelDashboardController;
 use App\Http\Controllers\HostelRoomController;
 use App\Http\Controllers\HostelVisitorController;
 use App\Http\Controllers\LibraryCatalogController;
@@ -698,7 +699,7 @@ Route::get('/library-settings',function(){
 })->name('library.settings');
 
 Route::middleware(['auth', 'hostel'])->group(function () {
-    Route::get('/hostel-dashboard', fn () => view('HostelPanel.dashboard'))->name('hostel.dashboard');
+    Route::get('/hostel-dashboard', [HostelDashboardController::class, 'index'])->name('hostel.dashboard');
     Route::get('/hostel-buildings', [HostelBuildingController::class, 'index'])->name('hostel.buildings');
     Route::post('/hostel-buildings', [HostelBuildingController::class, 'store'])->name('hostel.buildings.store');
     Route::get('/hostel-rooms', [HostelRoomController::class, 'index'])->name('hostel.rooms');
