@@ -23,9 +23,15 @@
       </div>
     </div>
     <div class="relative" data-menu-wrap>
-      <button class="h-9 w-9 rounded-full bg-indigo-100 text-indigo-700 text-sm font-semibold" data-menu-button="profile">W</button>
+      <button class="h-9 w-9 rounded-full bg-indigo-100 text-indigo-700 text-sm font-semibold" data-menu-button="profile">{{ strtoupper(substr(trim((auth()->user()?->fname ?? '').' '.(auth()->user()?->lname ?? '')) ?: 'W', 0, 1)) }}</button>
       <div class="absolute right-0 mt-2 hidden w-44 rounded-xl border border-slate-200 bg-white p-2 shadow-lg" data-menu-panel="profile">
         <a href="{{ route('hostel.settings') }}" class="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">Settings</a>
+        <form action="{{ route('logout') }}" method="POST">
+          @csrf
+          <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50">
+            <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+          </button>
+        </form>
       </div>
     </div>
   </div>

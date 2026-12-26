@@ -69,7 +69,7 @@
             @endif
           @endforeach
         </nav>
-        <div class="border-t border-slate-200 p-4">
+        <div class="border-t border-slate-200 p-4 space-y-3">
           <div class="flex items-center gap-3">
             <div class="h-10 w-10 rounded-full bg-indigo-100 text-indigo-700 grid place-items-center text-sm font-semibold">{{ strtoupper(substr($name, 0, 1)) }}</div>
             <div class="label-text">
@@ -77,6 +77,13 @@
               <p class="text-xs text-slate-500">{{ $role }}</p>
             </div>
           </div>
+          <form action="{{ route('logout') }}" method="POST">
+            @csrf
+            <button type="submit" class="flex w-full items-center justify-center gap-2 rounded-lg border border-rose-100 px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              <span class="label-text">Logout</span>
+            </button>
+          </form>
         </div>
         <button class="absolute -right-3 top-20 hidden h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-400 shadow-sm hover:bg-slate-50 lg:flex" data-toggle-collapse>
           <i data-lucide="chevrons-left" class="w-3 h-3"></i>
