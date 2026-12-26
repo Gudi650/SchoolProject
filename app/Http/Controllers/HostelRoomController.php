@@ -23,7 +23,7 @@ class HostelRoomController extends Controller
         $filter = $request->string('building')->toString();
 
         $rooms = HostelRoom::with('building')
-            ->withCount(['beds as occupied_beds_count' => fn ($q) => $q->where('status', 'occupied')])
+            ->withCount(['beds as occupied_beds_count' => fn ($q) => $q->whereIn('status', ['occupied', 'reserved'])])
             ->where('school_id', $schoolId)
             ->when($filter !== '', fn ($q) => $q->whereHas('building', fn ($b) => $b->where('code', $filter)))
             ->orderBy('room_number')
@@ -35,7 +35,7 @@ class HostelRoomController extends Controller
     public function show(HostelRoom $room)
     {
         abort_unless($room->school_id === $this->accountantContext->requireSchoolId(), 404);
-        $room->load(['building', 'beds' => fn ($q) => $q->orderBy('bed_number')]);
+        $room->load(['building', 'beds' => fn ($q) => $q->with('allocation.student')->orderBy('bed_number')]);
 
         return view('HostelPanel.room-show', compact('room'));
     }

@@ -25,7 +25,7 @@
           <p class="font-semibold">Bed {{ $bed->bed_number }}</p>
           <i data-lucide="bed" class="w-4 h-4"></i>
         </div>
-        <p class="text-sm">{{ ucfirst($bed->status) }}</p>
+        <p class="text-sm">{{ $bed->allocation?->student ? trim($bed->allocation->student->fname.' '.$bed->allocation->student->lname) : ucfirst($bed->status) }}</p>
       </article>
     @endforeach
   </section>

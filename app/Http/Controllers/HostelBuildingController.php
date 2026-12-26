@@ -17,7 +17,7 @@ class HostelBuildingController extends Controller
     {
         $buildings = HostelBuilding::where('school_id', $this->accountantContext->requireSchoolId())
             ->withCount(['rooms', 'beds'])
-            ->withCount(['beds as occupied_beds_count' => fn ($q) => $q->where('hostel_beds.status', 'occupied')])
+            ->withCount(['beds as occupied_beds_count' => fn ($q) => $q->whereIn('hostel_beds.status', ['occupied', 'reserved'])])
             ->orderBy('name')
             ->get();
 

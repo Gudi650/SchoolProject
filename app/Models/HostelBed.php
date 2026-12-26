@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class HostelBed extends Model
 {
@@ -12,5 +13,10 @@ class HostelBed extends Model
     public function room(): BelongsTo
     {
         return $this->belongsTo(HostelRoom::class, 'hostel_room_id');
+    }
+
+    public function allocation(): HasOne
+    {
+        return $this->hasOne(HostelAllocation::class)->whereIn('status', ['reserved', 'checked_in']);
     }
 }
