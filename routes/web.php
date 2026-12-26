@@ -40,6 +40,7 @@ use App\Http\Controllers\TeacherRoleController;
 use App\Http\Controllers\HostelAllocationController;
 use App\Http\Controllers\HostelBuildingController;
 use App\Http\Controllers\HostelRoomController;
+use App\Http\Controllers\HostelVisitorController;
 use App\Http\Controllers\LibraryCatalogController;
 use App\Models\PayrollConfigurations;
 use Illuminate\Support\Facades\Route;
@@ -706,7 +707,9 @@ Route::middleware(['auth', 'hostel'])->group(function () {
     Route::get('/hostel-allocations', [HostelAllocationController::class, 'index'])->name('hostel.allocations');
     Route::post('/hostel-allocations', [HostelAllocationController::class, 'store'])->name('hostel.allocations.store');
     Route::get('/hostel-checkin', fn () => view('HostelPanel.checkin'))->name('hostel.checkin');
-    Route::get('/hostel-visitors', fn () => view('HostelPanel.visitors'))->name('hostel.visitors');
+    Route::get('/hostel-visitors', [HostelVisitorController::class, 'index'])->name('hostel.visitors');
+    Route::post('/hostel-visitors', [HostelVisitorController::class, 'store'])->name('hostel.visitors.store');
+    Route::post('/hostel-visitors/{visitor}/checkout', [HostelVisitorController::class, 'checkout'])->name('hostel.visitors.checkout');
     Route::get('/hostel-incidents', fn () => view('HostelPanel.incidents'))->name('hostel.incidents');
     Route::get('/hostel-fees', fn () => view('HostelPanel.fees'))->name('hostel.fees');
     Route::get('/hostel-settings', fn () => view('HostelPanel.settings'))->name('hostel.settings');
