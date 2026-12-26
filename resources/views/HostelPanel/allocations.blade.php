@@ -39,9 +39,15 @@
       <h3 class="font-semibold mb-1">Allocate bed</h3>
       <p class="text-xs text-slate-500 mb-4">Only matching gender and vacant beds are listed.</p>
       <div class="space-y-3">
-        <input class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Search student" />
-        <select class="w-full border rounded-lg px-3 py-2 text-sm"><option>Block C · Girls</option><option>Block D · Girls</option></select>
-        <select class="w-full border rounded-lg px-3 py-2 text-sm"><option>C-02 · Bed 4 vacant</option><option>C-07 · Bed 2 vacant</option><option>D-01 · Bed 1 vacant</option></select>
+        <label class="block text-sm font-medium text-slate-700">Student
+          <input class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" placeholder="Search student" />
+        </label>
+        <label class="block text-sm font-medium text-slate-700">Building
+          <select class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal"><option>Block C · Girls</option><option>Block D · Girls</option></select>
+        </label>
+        <label class="block text-sm font-medium text-slate-700">Vacant bed
+          <select class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal"><option>C-02 · Bed 4 vacant</option><option>C-07 · Bed 2 vacant</option><option>D-01 · Bed 1 vacant</option></select>
+        </label>
       </div>
       <div class="mt-5 flex justify-end gap-2">
         <button data-close-modal class="px-4 py-2 text-sm border rounded-lg">Cancel</button>

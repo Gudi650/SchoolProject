@@ -32,10 +32,18 @@
     <div class="bg-white rounded-xl w-full max-w-md p-6 shadow-xl">
       <h3 class="font-semibold mb-4">Report incident</h3>
       <div class="space-y-3">
-        <input class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Student" />
-        <input class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Room" />
-        <select class="w-full border rounded-lg px-3 py-2 text-sm"><option>Low</option><option>Medium</option><option>High</option></select>
-        <textarea class="w-full border rounded-lg px-3 py-2 text-sm" rows="3" placeholder="Notes"></textarea>
+        <label class="block text-sm font-medium text-slate-700">Student
+          <input class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" placeholder="Student name" />
+        </label>
+        <label class="block text-sm font-medium text-slate-700">Room
+          <input class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" placeholder="e.g. A-04" />
+        </label>
+        <label class="block text-sm font-medium text-slate-700">Severity
+          <select class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal"><option>Low</option><option>Medium</option><option>High</option></select>
+        </label>
+        <label class="block text-sm font-medium text-slate-700">Notes
+          <textarea class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" rows="3" placeholder="What happened"></textarea>
+        </label>
       </div>
       <div class="mt-5 flex justify-end gap-2">
         <button data-close-modal class="px-4 py-2 text-sm border rounded-lg">Cancel</button>

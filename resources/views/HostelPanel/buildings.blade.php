@@ -49,13 +49,21 @@
       @csrf
       <h3 class="font-semibold mb-4">Add building</h3>
       <div class="space-y-3">
-        <input name="name" value="{{ old('name') }}" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" placeholder="Building name" />
-        <input name="code" value="{{ old('code') }}" required maxlength="16" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" placeholder="Code (e.g. A)" />
-        <select name="gender" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm">
-          <option value="boys" @selected(old('gender') === 'boys')>Boys</option>
-          <option value="girls" @selected(old('gender') === 'girls')>Girls</option>
-        </select>
-        <input name="floors" type="number" min="1" max="20" value="{{ old('floors', 1) }}" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" placeholder="Floors" />
+        <label class="block text-sm font-medium text-slate-700">Building name
+          <input name="name" value="{{ old('name') }}" required class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-sm font-normal" placeholder="e.g. Block A" />
+        </label>
+        <label class="block text-sm font-medium text-slate-700">Code
+          <input name="code" value="{{ old('code') }}" required maxlength="16" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-sm font-normal" placeholder="e.g. A" />
+        </label>
+        <label class="block text-sm font-medium text-slate-700">Gender
+          <select name="gender" required class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-sm font-normal">
+            <option value="boys" @selected(old('gender') === 'boys')>Boys</option>
+            <option value="girls" @selected(old('gender') === 'girls')>Girls</option>
+          </select>
+        </label>
+        <label class="block text-sm font-medium text-slate-700">Floors
+          <input name="floors" type="number" min="1" max="20" value="{{ old('floors', 1) }}" required class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-sm font-normal" placeholder="e.g. 2" />
+        </label>
       </div>
       <div class="mt-5 flex justify-end gap-2">
         <button type="button" data-close-modal class="px-4 py-2 text-sm border rounded-lg">Cancel</button>

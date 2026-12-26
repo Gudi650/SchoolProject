@@ -58,14 +58,22 @@
       @csrf
       <h3 class="font-semibold mb-4">Add room</h3>
       <div class="space-y-3">
-        <input name="room_number" value="{{ old('room_number') }}" required class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Room number" />
-        <select name="hostel_building_id" required class="w-full border rounded-lg px-3 py-2 text-sm">
-          @foreach ($buildings as $building)
-            <option value="{{ $building->id }}" @selected((string) old('hostel_building_id') === (string) $building->id)>{{ $building->name }} · {{ $building->gender === 'boys' ? 'Boys' : 'Girls' }}</option>
-          @endforeach
-        </select>
-        <input name="floor" type="number" min="1" max="20" value="{{ old('floor', 1) }}" required class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Floor" />
-        <input name="capacity" type="number" min="1" max="12" value="{{ old('capacity', 4) }}" required class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Beds" />
+        <label class="block text-sm font-medium text-slate-700">Room number
+          <input name="room_number" value="{{ old('room_number') }}" required class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" placeholder="e.g. 04" />
+        </label>
+        <label class="block text-sm font-medium text-slate-700">Building
+          <select name="hostel_building_id" required class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal">
+            @foreach ($buildings as $building)
+              <option value="{{ $building->id }}" @selected((string) old('hostel_building_id') === (string) $building->id)>{{ $building->name }} · {{ $building->gender === 'boys' ? 'Boys' : 'Girls' }}</option>
+            @endforeach
+          </select>
+        </label>
+        <label class="block text-sm font-medium text-slate-700">Floor
+          <input name="floor" type="number" min="1" max="20" value="{{ old('floor', 1) }}" required class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" placeholder="e.g. 1" />
+        </label>
+        <label class="block text-sm font-medium text-slate-700">Number of beds
+          <input name="capacity" type="number" min="1" max="12" value="{{ old('capacity', 4) }}" required class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" placeholder="e.g. 4" />
+        </label>
       </div>
       <div class="mt-5 flex justify-end gap-2">
         <button type="button" data-close-modal class="px-4 py-2 text-sm border rounded-lg">Cancel</button>

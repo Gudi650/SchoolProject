@@ -36,9 +36,15 @@
     <div class="bg-white rounded-xl w-full max-w-md p-6 shadow-xl">
       <h3 class="font-semibold mb-4">Log visitor</h3>
       <div class="space-y-3">
-        <input class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Visitor name" />
-        <input class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Student" />
-        <input class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Phone" />
+        <label class="block text-sm font-medium text-slate-700">Visitor name
+          <input class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" placeholder="Full name" />
+        </label>
+        <label class="block text-sm font-medium text-slate-700">Student
+          <input class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" placeholder="Student being visited" />
+        </label>
+        <label class="block text-sm font-medium text-slate-700">Phone
+          <input class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" placeholder="07xx xxx xxx" />
+        </label>
       </div>
       <div class="mt-5 flex justify-end gap-2">
         <button data-close-modal class="px-4 py-2 text-sm border rounded-lg">Cancel</button>

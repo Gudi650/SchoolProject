@@ -37,8 +37,12 @@
     <div class="bg-white rounded-xl w-full max-w-md p-6 shadow-xl">
       <h3 class="font-semibold mb-4">Check in student</h3>
       <div class="space-y-3">
-        <input class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Student" />
-        <input class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Guardian name" />
+        <label class="block text-sm font-medium text-slate-700">Student
+          <input class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" placeholder="Student name" />
+        </label>
+        <label class="block text-sm font-medium text-slate-700">Guardian name
+          <input class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" placeholder="Parent or guardian" />
+        </label>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" checked /> Issue room key</label>
       </div>
       <div class="mt-5 flex justify-end gap-2">
