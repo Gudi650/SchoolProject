@@ -173,50 +173,11 @@
                         Online Classes
                     </a>
 
-                    <!-- Assignments link 
                     <a href="{{ route('teacher.assignments') }}"
                         class="flex items-center gap-3 p-2 rounded-md {{ request()->routeIs('teacher.assignments') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">
                         <i class="bi bi-file-earmark-text"></i>
                         Assignments
                     </a>
-                    -->
-
-                    <!--Assignments dropdown-->
-                    <div class="relative">
-
-                        <button id="assignmentsToggle"
-                            aria-expanded="{{ request()->routeIs('teacher.assignments', 'teacher.assignments.delivered') ? 'true' : 'false' }}"
-                            class="w-full flex items-center justify-between gap-3 p-2 rounded-md {{ request()->routeIs('teacher.assignments', 'teacher.assignments.delivered') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">
-                            <span class="flex items-center gap-3">
-                                <i class="bi bi-file-earmark-text"></i>
-                                Assignments
-                            </span>
-                            <i
-                                class="bi bi-chevron-down text-sm transition-transform duration-200 {{ request()->routeIs('teacher.assignments', 'teacher.assignments.delivered') ? 'rotate-180' : '' }}"></i>
-                        </button>
-
-                        <ul id="assignmentsMenu"
-                            class="{{ request()->routeIs('teacher.assignments', 'teacher.assignments.delivered') ? 'mt-1 space-y-1' : 'hidden mt-1 space-y-1' }}">
-
-                            <li>
-                                <!-- Assignments link -->
-                                <a href="{{ route('teacher.assignments') }}"
-                                    class="flex items-center gap-3 p-2 rounded-md {{ request()->routeIs('teacher.assignments') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">
-                                    <i class="bi bi-file-earmark-text"></i>
-                                    Create Assignments
-                                </a>
-                            </li>
-
-                            <li>
-                                <!-- Delivered assignments link -->
-                                <a href="{{ route('teacher.assignments.delivered') }}"
-                                    class="flex items-center gap-3 p-2 rounded-md {{ request()->routeIs('teacher.assignments.delivered') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">
-                                    <i class="bi bi-folder-check"></i>
-                                    Submitted Assignments
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
 
 
 

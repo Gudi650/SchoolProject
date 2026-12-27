@@ -2,146 +2,162 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AssignedSubject;
 use App\Models\Assignment;
-use App\Models\AssignmentSubmission;
 use App\Services\StudentContextService;
 use App\Services\TeacherContextService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class AssignmentController extends Controller
 {
     public function __construct(
         private TeacherContextService $teacherContext,
         private StudentContextService $studentContext,
-    ) 
-    {
-        
+    ) {
     }
 
-    public function showTeacherAssignments()
+    public function showTeacherAssignments(Request $request)
     {
         $teacher = $this->teacherContext->requireTeacher();
+        $assigned = $this->assignedPairs($teacher);
+        $editing = $request->integer('edit')
+            ? $this->owned($teacher->id, $request->integer('edit'))
+            : null;
 
-        return view('TeacherPanel.assignments.assignments', [
-            'teacher' => $teacher,
-            'classes' => $this->teacherContext->schoolClasses($teacher->school_id),
-            'subjects' => $this->teacherContext->assignedSubjectsFor($teacher),
-            'assignments' => Assignment::with(['classAvailable', 'subject'])
-                ->where('school_id', $teacher->school_id)
-                ->where('teacher_id', $teacher->id)
-                ->latest()
-                ->get(),
-        ]);
+        $assignments = Assignment::with(['classAvailable', 'subject'])
+            ->where('teacher_id', $teacher->id)
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
+            ->latest()
+            ->get();
+
+        return view('TeacherPanel.assignments.assignments', compact('teacher', 'assigned', 'assignments', 'editing'));
     }
 
     public function storeTeacherAssignment(Request $request)
     {
         $teacher = $this->teacherContext->requireTeacher();
-
-        $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['required', 'string'],
-            'due_date' => ['required', 'date'],
-            'class_id' => ['required', 'exists:class_availables,id'],
-            'subject_id' => ['nullable', 'exists:availablesubjects,id'],
-            'attachment' => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,zip,png,jpg,jpeg'],
-        ]);
-
-        $attachmentPath = $request->hasFile('attachment')
-            ? $request->file('attachment')->store('assignments', 'public')
-            : null;
+        $data = $this->validated($request, $teacher);
+        $pair = $this->pairFor($teacher, $data['assigned_id']);
 
         Assignment::create([
-            'title' => $validated['title'],
-            'description' => $validated['description'],
-            'due_date' => $validated['due_date'],
+            'title' => $data['title'],
+            'description' => $data['description'],
+            'due_date' => $data['due_date'],
             'school_id' => $teacher->school_id,
             'teacher_id' => $teacher->id,
-            'class-available_id' => $validated['class_id'],
-            'subject_id' => $validated['subject_id'] ?? null,
-            'attachment' => $attachmentPath,
+            'class-available_id' => $pair->class_id,
+            'subject_id' => $pair->availablesubject_id,
+            'attachment' => $request->hasFile('attachment')
+                ? $request->file('attachment')->store('assignments', 'public')
+                : null,
+            'status' => $data['action'] === 'publish' ? 'published' : 'draft',
         ]);
 
-        return redirect()->route('teacher.assignments')->with('success', 'Assignment published successfully.');
+        return redirect()->route('teacher.assignments')->with('success', $data['action'] === 'publish' ? 'Assignment published.' : 'Draft saved.');
+    }
+
+    public function updateTeacherAssignment(Request $request, int $assignment)
+    {
+        $teacher = $this->teacherContext->requireTeacher();
+        $record = $this->owned($teacher->id, $assignment);
+        $data = $this->validated($request, $teacher);
+        $pair = $this->pairFor($teacher, $data['assigned_id']);
+
+        $path = $record->attachment;
+        if ($request->hasFile('attachment')) {
+            if ($path) {
+                Storage::disk('public')->delete($path);
+            }
+            $path = $request->file('attachment')->store('assignments', 'public');
+        }
+
+        $record->update([
+            'title' => $data['title'],
+            'description' => $data['description'],
+            'due_date' => $data['due_date'],
+            'class-available_id' => $pair->class_id,
+            'subject_id' => $pair->availablesubject_id,
+            'attachment' => $path,
+            'status' => $data['action'] === 'publish' ? 'published' : $record->status,
+        ]);
+
+        return redirect()->route('teacher.assignments')->with('success', 'Assignment updated.');
+    }
+
+    public function publishTeacherAssignment(int $assignment)
+    {
+        $teacher = $this->teacherContext->requireTeacher();
+        $this->owned($teacher->id, $assignment)->update(['status' => 'published']);
+
+        return back()->with('success', 'Assignment published.');
+    }
+
+    public function closeTeacherAssignment(int $assignment)
+    {
+        $teacher = $this->teacherContext->requireTeacher();
+        $this->owned($teacher->id, $assignment)->update(['status' => 'closed']);
+
+        return back()->with('success', 'Assignment closed.');
+    }
+
+    public function destroyTeacherAssignment(int $assignment)
+    {
+        $teacher = $this->teacherContext->requireTeacher();
+        $record = $this->owned($teacher->id, $assignment);
+
+        if ($record->attachment) {
+            Storage::disk('public')->delete($record->attachment);
+        }
+
+        $record->delete();
+
+        return redirect()->route('teacher.assignments')->with('success', 'Assignment deleted.');
     }
 
     public function showStudentAssignments()
     {
-        $student = $this->studentContext->loggedInStudent();
-        $assignments = collect();
-        $submissions = collect();
-        $pendingCount = 0;
-
-        if ($student) {
-            $assignments = Assignment::with(['teacher', 'classAvailable', 'subject'])
-                ->where('school_id', $student->school_id)
-                ->where('class-available_id', $student->class_id)
-                ->latest()
-                ->get();
-
-            $submissions = DB::table('assignment_submissions')
-                ->where('student_id', $student->id)
-                ->get()
-                ->keyBy('assignment_id');
-
-            $pendingCount = $assignments->reject(fn ($a) => $submissions->has($a->id))->count();
-        }
-
-        return view('StudentPanel.assignment', compact('student', 'assignments', 'submissions', 'pendingCount'));
-    }
-
-    public function storeStudentAssignmentSubmission(Request $request)
-    {
         $student = $this->studentContext->requireStudent();
 
-        $validated = $request->validate([
-            'assignment_id' => ['required', 'exists:assignments,id'],
-            'attachment' => ['required', 'file', 'max:10240', 'mimes:pdf,doc,docx,zip,png,jpg,jpeg'],
-            'remarks' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        $assignment = DB::table('assignments')
-            ->where('id', $validated['assignment_id'])
+        $assignments = Assignment::with(['teacher', 'classAvailable', 'subject'])
             ->where('school_id', $student->school_id)
             ->where('class-available_id', $student->class_id)
-            ->first();
+            ->whereIn('status', ['published', 'closed'])
+            ->latest()
+            ->get();
 
-        abort_if(!$assignment, 404);
-
-        DB::table('assignment_submissions')->updateOrInsert(
-            ['assignment_id' => $assignment->id, 'student_id' => $student->id],
-            [
-                'attachment' => $request->file('attachment')->store('assignment-submissions', 'public'),
-                'remarks' => $validated['remarks'] ?? null,
-                'submitted_at' => now(),
-                'updated_at' => now(),
-                'created_at' => now(),
-            ]
-        );
-
-        return redirect()->route('student.assignments')->with('success', 'Your assignment was submitted successfully.');
+        return view('StudentPanel.assignment', compact('student', 'assignments'));
     }
 
-    public function showDeliveredAssignments(Request $request)
+    private function assignedPairs($teacher)
     {
-        $teacher = $this->teacherContext->requireTeacher();
-
-        $assignments = Assignment::query()
+        return AssignedSubject::with(['classAvailable', 'availablesubject'])
             ->where('teacher_id', $teacher->id)
-            ->orderByDesc('created_at')
             ->get();
+    }
 
-        $selectedAssignmentId = $request->integer('assignment_id') ?: $assignments->first()?->id;
+    private function pairFor($teacher, int $assignedId): AssignedSubject
+    {
+        $pair = AssignedSubject::where('id', $assignedId)->where('teacher_id', $teacher->id)->first();
+        abort_if(!$pair, 403);
 
-        $submissions = AssignmentSubmission::with(['assignment', 'student'])
-            ->whereHas('assignment', fn ($q) => $q->where('teacher_id', $teacher->id))
-            ->when($selectedAssignmentId, fn ($q, $id) => $q->where('assignment_id', $id))
-            ->orderByDesc('submitted_at')
-            ->get();
+        return $pair;
+    }
 
-        return view('TeacherPanel.assignments.deliveredAssignments', compact(
-            'teacher', 'assignments', 'selectedAssignmentId', 'submissions'
-        ));
+    private function owned(int $teacherId, int $id): Assignment
+    {
+        return Assignment::where('id', $id)->where('teacher_id', $teacherId)->firstOrFail();
+    }
+
+    private function validated(Request $request, $teacher): array
+    {
+        return $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+            'due_date' => ['required', 'date'],
+            'assigned_id' => ['required', 'integer'],
+            'action' => ['required', 'in:draft,publish,save'],
+            'attachment' => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,zip,png,jpg,jpeg'],
+        ]);
     }
 }

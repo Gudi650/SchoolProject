@@ -74,7 +74,6 @@ Route::middleware('auth')->group(function () {
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
     Route::get('/student-panel/assignments', [AssignmentController::class, 'showStudentAssignments'])->name('student.assignments');
-    Route::post('/student-panel/assignments', [AssignmentController::class, 'storeStudentAssignmentSubmission'])->name('student.assignments.submit');
 
     Route::get('/student-panel/attendance/checkin', fn () => redirect()->route('student.attendance.report'))->name('student.attendance.checkin');
     Route::get('/student-panel/attendance/attendancereport', [Student::class, 'showAttendanceReport'])->name('student.attendance.report');
@@ -313,14 +312,12 @@ Route::get('/teacher-studentenrollment-analytics', [StudentApplicants::class, 'V
 ////////////////////////////////////////////////////////////////////////////
 ////////teachers assignments pages
 
-    // teacher assignments page
     Route::get('/teacher-assignments', [AssignmentController::class, 'showTeacherAssignments'])->name('teacher.assignments');
-
-    // submit teacher assignments
     Route::post('/teacher-assignments', [AssignmentController::class, 'storeTeacherAssignment'])->name('teacher.assignments.submit');
-
-    // view student submissions for teacher assignments
-    Route::get('/teacher-delivered-assignments', [AssignmentController::class, 'showDeliveredAssignments'])->name('teacher.assignments.delivered');
+    Route::put('/teacher-assignments/{assignment}', [AssignmentController::class, 'updateTeacherAssignment'])->name('teacher.assignments.update');
+    Route::post('/teacher-assignments/{assignment}/publish', [AssignmentController::class, 'publishTeacherAssignment'])->name('teacher.assignments.publish');
+    Route::post('/teacher-assignments/{assignment}/close', [AssignmentController::class, 'closeTeacherAssignment'])->name('teacher.assignments.close');
+    Route::delete('/teacher-assignments/{assignment}', [AssignmentController::class, 'destroyTeacherAssignment'])->name('teacher.assignments.destroy');
 
 
 
