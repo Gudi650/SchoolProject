@@ -122,45 +122,10 @@ class Student extends Controller
         $previousTerm = null;
 
         if ($student) {
-            $grouped = ExamResults::with('availablesubject')
-                ->where('student_id', $student->id)
-                ->orderByDesc('created_at')
-                ->get()
-                ->groupBy('TermName')
-                ->sortByDesc(fn ($rows) => $rows->max('created_at'));
-
-            $generated = GeneratedResults::where('student_id', $student->id)
-                ->latest('exam_date')
-                ->first();
-
-            $classSize = $generated
-                ? GeneratedResults::where('class_id', $student->class_id)
-                    ->where('exam_date', $generated->exam_date)
-                    ->count()
-                : null;
-
-            $latestTerm = $grouped->keys()->first();
-
-            foreach ($grouped as $termName => $rows) {
-                $avg = round($rows->avg('score'), 1);
-                $terms[$termName] = [
-                    'average' => $avg,
-                    'remarks' => $this->performanceLabel($avg),
-                    'position' => ($generated && $termName === $latestTerm)
-                        ? ($generated->rank . ($classSize ? '/' . $classSize : ''))
-                        : '—',
-                    'teacher_remarks' => $rows->pluck('remarks')->filter()->first() ?? 'No remarks yet.',
-                    'results' => $rows->map(fn ($r) => [
-                        'subject' => $r->availablesubject->name ?? $r->availablesubject->subject_name ?? 'Subject',
-                        'score' => $r->score,
-                        'grade' => $this->gradeLabel((int) $r->score),
-                    ])->values()->all(),
-                ];
-            }
-
-            $termKeys = array_keys($terms);
-            $currentTerm = $termKeys[0] ?? null;
-            $previousTerm = $termKeys[1] ?? null;
+            $payload = app(\App\Services\ExamService::class)->publishedForStudent($student);
+            $terms = $payload['terms'];
+            $currentTerm = $payload['currentTerm'];
+            $previousTerm = $payload['previousTerm'];
         }
 
         return view('StudentPanel.exams-results', compact('student', 'terms', 'currentTerm', 'previousTerm'));

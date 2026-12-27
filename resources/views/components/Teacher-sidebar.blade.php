@@ -75,19 +75,26 @@
                     <div class="relative">
 
                         <button id="examsToggle"
-                            aria-expanded="{{ request()->routeIs('teacher.postresults', 'teacher.generateresults', 'teacher.examanalysis') ? 'true' : 'false' }}"
-                            class="w-full flex items-center justify-between gap-3 p-2 rounded-md {{ request()->routeIs('teacher.postresults', 'teacher.generateresults', 'teacher.examanalysis') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">
+                            aria-expanded="{{ request()->routeIs('teacher.exams', 'teacher.postresults', 'teacher.generateresults', 'teacher.examanalysis') ? 'true' : 'false' }}"
+                            class="w-full flex items-center justify-between gap-3 p-2 rounded-md {{ request()->routeIs('teacher.exams', 'teacher.postresults', 'teacher.generateresults', 'teacher.examanalysis') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">
                             <span class="flex items-center gap-3">
                                 <i class="bi bi-journal-text"></i>
                                 Exams
                             </span>
                             <i
-                                class="bi bi-chevron-down text-sm transition-transform duration-200 {{ request()->routeIs('teacher.postresults', 'teacher.generateresults', 'teacher.examanalysis') ? 'rotate-180' : '' }}"></i>
+                                class="bi bi-chevron-down text-sm transition-transform duration-200 {{ request()->routeIs('teacher.exams', 'teacher.postresults', 'teacher.generateresults', 'teacher.examanalysis') ? 'rotate-180' : '' }}"></i>
 
                         </button>
 
                         <ul id="examsMenu"
-                            class="{{ request()->routeIs('teacher.postresults', 'teacher.generateresults', 'teacher.examanalysis') ? 'mt-1 space-y-1 pl-10' : 'hidden mt-1 space-y-1 pl-10' }}">
+                            class="{{ request()->routeIs('teacher.exams', 'teacher.postresults', 'teacher.generateresults', 'teacher.examanalysis') ? 'mt-1 space-y-1 pl-10' : 'hidden mt-1 space-y-1 pl-10' }}">
+                            <li>
+                                <a href="{{ route('teacher.exams') }}"
+                                    class="flex items-center gap-3 p-2 text-gray-600 hover:text-indigo-600 {{ request()->routeIs('teacher.exams') ? 'bg-indigo-50 text-indigo-600 rounded-md' : '' }}">
+                                    <i class="bi bi-journal-plus text-lg"></i>
+                                    Manage Exams
+                                </a>
+                            </li>
                             <li>
                                 <a href="{{ route('teacher.postresults') }}"
                                     class="flex items-center gap-3 p-2 text-gray-600 hover:text-indigo-600 {{ request()->routeIs('teacher.postresults') ? 'bg-indigo-50 text-indigo-600 rounded-md' : '' }}">

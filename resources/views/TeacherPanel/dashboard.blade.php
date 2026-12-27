@@ -74,7 +74,7 @@
                 <span class="w-2 h-6 rounded bg-indigo-600 inline-block"></span> Quick Actions
               </h3>
               <div class="grid grid-cols-1 gap-3">
-                <a href="{{ route('teacher.postresults') }}" class="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-indigo-600 text-white hover:bg-indigo-700 text-sm"><i class="bi bi-journal-plus"></i> Post Results</a>
+                <a href="{{ route('teacher.exams') }}" class="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-indigo-600 text-white hover:bg-indigo-700 text-sm"><i class="bi bi-journal-plus"></i> Manage Exams</a>
                 <a href="{{ route('teacher.generatedtimetable.view') }}" class="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-gray-200 hover:bg-gray-50 text-sm"><i class="bi bi-table"></i> Generate Timetable</a>
                 <a href="{{ route('teacher.announcements') }}" class="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-gray-200 hover:bg-gray-50 text-sm"><i class="bi bi-megaphone"></i> Announcements</a>
               </div>

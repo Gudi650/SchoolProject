@@ -24,6 +24,8 @@ use App\Http\Controllers\FeeOptionsController;
 use App\Http\Controllers\feestructure;
 use App\Http\Controllers\GeneratedTimetableController;
 use App\Http\Controllers\GenerateExamController;
+use App\Http\Controllers\ExamAnalysisController;
+use App\Http\Controllers\ExamController;
 use App\Http\Controllers\LoanApplicationController;
 use App\Http\Controllers\ParentregistrationController;
 use App\Http\Controllers\PayrollConfigurationsController;
@@ -180,16 +182,14 @@ Route::get('/teacher-studentenrollment-analytics', [StudentApplicants::class, 'V
 
 ////////////////////////////////////////////
 
-    //route to show the post exam page
+    Route::get('/teacher-exams', [ExamController::class, 'index'])->name('teacher.exams');
+    Route::post('/teacher-exams', [ExamController::class, 'store'])->name('teacher.exams.store');
+    Route::post('/teacher-exams/{exam}/open', [ExamController::class, 'open'])->name('teacher.exams.open');
+    Route::post('/teacher-exams/{exam}/publish', [ExamController::class, 'publish'])->name('teacher.exams.publish');
+    Route::post('/teacher-exams/{exam}/unpublish', [ExamController::class, 'unpublish'])->name('teacher.exams.unpublish');
+
     Route::get('/teacher-postresults', [PostExamResults::class , 'showPostExamPage'])->name('teacher.postresults');
-
-    //route to handle the post exam results controller form submission
-    Route::post('/teacher-postresults-controller', [PostExamResults::class , 'postExamController'])->name('teacher.postresultscontroller.submit');
-
-    //route to handle the post exam results form submission
     Route::post('/teacher-postresults', [PostExamResults::class , 'postExamResults'])->name('teacher.postresults.submit');
-
-    //route to handle the edit modal exam results form submission
     Route::post('/teacher-editexamresults', [PostExamResults::class , 'updateExamResult'])->name('teacher.editexamresults.submit');
 
 
@@ -198,18 +198,8 @@ Route::get('/teacher-studentenrollment-analytics', [StudentApplicants::class, 'V
 
 
 
-    //for generate exam page
-    Route::get('/teacher-generateresults', 
-    [GenerateExamController::class, 'generateExamPage'])
-    ->name('teacher.generateresults');
-
-    //Route for search exam results before the generation of results
-    Route::post('/teacher-searchexamresults', [GenerateExamController::class, 'searchExamResults'])
-    ->name('teacher.searchexamresults');
-
-    // Save generated summaries (POST)
-    Route::post('teacher-savegeneratedresults', [GenerateExamController::class, 'saveGeneratedResults'])
-    ->name('teacher.savegeneratedresults');
+    Route::get('/teacher-generateresults', [GenerateExamController::class, 'generateExamPage'])->name('teacher.generateresults');
+    Route::post('teacher-savegeneratedresults', [GenerateExamController::class, 'saveGeneratedResults'])->name('teacher.savegeneratedresults');
     
 
 
@@ -229,10 +219,7 @@ Route::get('/teacher-studentenrollment-analytics', [StudentApplicants::class, 'V
 
 ////////////////////////////////////////////////////////////////////////
 
-    //for exam analysis
-    Route::get('/teacher-examanalysis', function () {
-        return view('TeacherPanel.examanalysis');
-    })->name('teacher.examanalysis');
+    Route::get('/teacher-examanalysis', [ExamAnalysisController::class, 'index'])->name('teacher.examanalysis');
 
     //for view schedule
     Route::get('/teacher-schedule', [TeacherController::class, 'showSchedule'])->name('teacher.schedule');

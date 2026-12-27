@@ -15,7 +15,13 @@ class GeneratedResults extends Model
         'total_score',
         'average_score',
         'rank',
+        'exam_id',
     ];
+
+    public function exam()
+    {
+        return $this->belongsTo(Exam::class, 'exam_id');
+    }
 
 
     //relationships

@@ -17,7 +17,13 @@ class ExamResults extends Model
         'score',
         'remarks',
         'exam_date',
+        'exam_id',
     ];
+
+    public function exam()
+    {
+        return $this->belongsTo(Exam::class, 'exam_id');
+    }
 
     //define relationships below
 

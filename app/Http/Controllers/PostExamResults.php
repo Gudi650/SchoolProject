@@ -2,249 +2,117 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ExamResults;
-use App\Models\Student;
-use App\Models\Teacher;
+use App\Services\ExamService;
 use App\Services\TeacherContextService;
 use Illuminate\Http\Request;
 
 class PostExamResults extends Controller
 {
-    public function __construct(private TeacherContextService $teacherContext)
-    {
+    public function __construct(
+        private TeacherContextService $teacherContext,
+        private ExamService $exams,
+    ) {
     }
 
-    public function showPostExamPage()
+    public function showPostExamPage(Request $request)
     {
-        $teacher = $this->teacherContext->loggedInTeacher();
+        $teacher = $this->teacherContext->requireTeacher();
+        $assigned = $this->exams->assignedPairs($teacher);
+        $openExams = $this->exams->forSchool($teacher)->whereIn('status', ['open', 'published']);
 
-        //store the teacher data in session
-        session()->put('activeTeacher', $teacher);
+        $exam = $request->filled('exam_id') ? $this->exams->findForSchool($teacher, (int) $request->exam_id) : null;
+        $classId = $request->integer('class_id') ?: null;
+        $subjectId = $request->integer('subject_id') ?: null;
 
-        // get the assigned teacher subjects (empty collection if no teacher)
-        $assigned = $teacher ? $teacher->assignedSubjects : collect();
-
-        //store $assigned in a session
-        session()->put('assigned', $assigned);
-
-        // If a class was chosen previously, load students for the GET view (PRG)
-        $students = null;
-        $tableid = 0;
-        $tabledid = $tableid;
-        
-
-        if (session()->has('class_id') && $teacher) {
-            $school_id = $teacher->school_id;
-            $students = Student::where('class_id', session('class_id'))
-                ->where('school_id', $school_id)
-                ->get();
-        }
-        
-
-        // ensure studentresults is always defined for the view
+        $students = collect();
         $studentresults = collect();
+        $canMark = false;
 
-        //if  results was uploaded successfully
-        if(session()->get('school_id') && session()->get('exam_date'))
-        {
-            //fetch data from ExamResults table in db 
-            $school_id = session()->get('school_id');
-            $exam_date = session()->get('exam_date');
+        if ($exam && $classId && $subjectId) {
+            $canMark = $this->exams->canMark($teacher, $exam, $classId, $subjectId);
+            abort_unless($canMark, 403);
 
-            $studentresults = ExamResults::where('school_id', $school_id)
-                        ->where('exam_date', $exam_date)
-                        ->where('class_id', session('class_id'))
-                        ->where('subject_id', session('subject_id'))
-                        ->get();            
-                        
-            //get the lowest score
-            $lowestScore = $this->getLowestScore();
-
-            //get the highest score
-            $highestScore = $this->getHighestScore();
-
-            //get the average score
-            $averagescore = $this -> getAverageScore();
+            $students = $this->exams->studentsForClass($teacher, $classId);
+            $studentresults = $this->exams->resultsFor($exam, $classId, $subjectId);
         }
-    
+
         return view('TeacherPanel.postresults', [
-            'allassigned' => $assigned,
+            'assigned' => $assigned,
+            'openExams' => $openExams,
+            'exam' => $exam,
+            'classId' => $classId,
+            'subjectId' => $subjectId,
             'students' => $students,
-            'tableid' => $tableid,
             'studentresults' => $studentresults,
-            'tabledid' => $tabledid,
-            'lowestScore' => $lowestScore ?? null,
-            'highestScore' => $highestScore ?? null,
-            'averagescore' => $averagescore ?? null,
+            'canMark' => $canMark,
+            'lowestScore' => $studentresults->min('score'),
+            'highestScore' => $studentresults->max('score'),
+            'averagescore' => $studentresults->avg('score'),
+            'locked' => $exam?->isPublished() ?? false,
         ]);
     }
-
-
-    //function to handle the post exam results form submission
-    public function postExamController(Request $request)
-    {
-
-        $validatedData = $request->validate([
-            'class_id' => 'required|exists:class_availables,id',
-            'TermName' => 'required|string',
-            'subject_id' => 'required|exists:availablesubjects,id',
-            'exam_date' => 'required|date',
-            //'results_file' => 'required|file|mimes:csv,txt',
-        ]);
-
-        //save the input data in session for it to be used later on in filling the results of each student
-        session()->put('class_id', $validatedData['class_id']);
-        session()->put('TermName', $validatedData['TermName']);
-        session()->put('subject_id', $validatedData['subject_id']);
-        session()->put('exam_date', $validatedData['exam_date']);
-        
-        //try and obtain the school_id using the teacher
-        //get the active teacher of the teacher
-        $teacher = session()->get('activeTeacher');
-
-        //get the school_id
-        $school_id = $teacher->school_id;
-
-
-        //check if there is an exam_date already existing for the same class and subject in the same school as the teacher
-        $existingResults = ExamResults::where('class_id', $validatedData['class_id'])
-            ->where('subject_id', $validatedData['subject_id'])
-            ->where('exam_date', $validatedData['exam_date'])
-            ->where('school_id', $school_id)
-            ->first();
-
-        //if there are existing results, redirect back with error message
-        if ($existingResults) {
-            return redirect()->route('teacher.postresults')->with('error', 'Results for this class, subject, and exam date already exist.');
-        }
-
-
-        //get student who are in class with class_id given and in the same school as the teacher
-
-        $students = Student::where('class_id', session()->get('class_id'))->where('school_id', $school_id)->get();
-
-
-        // Do not return view from POST — redirect to GET route (PRG)
-        return redirect()->route('teacher.postresults');
-
-
-    }
-
-    //function to take the score inputs and save them to the database
 
     public function postExamResults(Request $request)
     {
-        //code to save the exam results to the database will go here
-        //validate the incoming request data
-        $validatedData = $request->validate([
-            'student_id.*' => 'required|exists:students,id',
+        $teacher = $this->teacherContext->requireTeacher();
+
+        $data = $request->validate([
+            'exam_id' => 'required|exists:exams,id',
+            'class_id' => 'required|exists:class_availables,id',
+            'subject_id' => 'required|exists:availablesubjects,id',
+            'student_id' => 'required|array',
+            'student_id.*' => 'exists:students,id',
+            'score' => 'required|array',
             'score.*' => 'required|numeric|min:0|max:100',
+            'remarks' => 'nullable|array',
             'remarks.*' => 'nullable|string|max:255',
-            'TermName' => 'required|string',
-            'subject_id.*' => 'required|exists:availablesubjects,id',
-            'class_id.*' => 'required|exists:class_availables,id',
-            'teacher_id' => 'required|exists:teachers,id',
-            'exam_date' => 'required|date',
         ]);
 
-        //teacher_id is a single scalar (applies to all rows)
-        $teacherId = $validatedData['teacher_id'];
+        $exam = $this->exams->findForSchool($teacher, (int) $data['exam_id']);
+        abort_unless($exam->isOpen(), 403, 'This exam is not open for marking.');
+        abort_unless($this->exams->canMark($teacher, $exam, (int) $data['class_id'], (int) $data['subject_id']), 403);
 
-        //TermName is a single scalar (applies to all rows)
-        $termName = $validatedData['TermName'];
-
-        //exam_date is a single scalar (applies to all rows)
-        $examDate = $validatedData['exam_date'];
-
-        //get the school_id using the teacher id
-        $teacher = Teacher::find($teacherId);
-        $schoolId = $teacher->school_id;
-
-        //store schoolId in session
-        session()->put('school_id', $schoolId);
-
-        //loop through each student's result and save to database
-        foreach ($validatedData['student_id'] as $index => $studentId) {
-            //create a new exam result record
-            ExamResults::create([
+        $rows = [];
+        foreach ($data['student_id'] as $i => $studentId) {
+            $rows[] = [
                 'student_id' => $studentId,
-                'class_id' => $validatedData['class_id'][$index],
-                'subject_id' => $validatedData['subject_id'][$index],
-                'teacher_id' => $teacherId,
-                'TermName' => $termName,
-                'score' => $validatedData['score'][$index],
-                'remarks' => $validatedData['remarks'][$index] ?? null,
-                // Assuming school_id can be obtained from the teacher
-                'school_id' => $schoolId,
-                'exam_date' => $examDate,
-            ]);
+                'score' => $data['score'][$i],
+                'remarks' => $data['remarks'][$i] ?? null,
+            ];
         }
 
+        $this->exams->saveMarks($teacher, $exam, (int) $data['class_id'], (int) $data['subject_id'], $rows);
 
-        //return 
-        return redirect()->route('teacher.postresults')->with('success', 'Results saved');
-
+        return redirect()->route('teacher.postresults', [
+            'exam_id' => $exam->id,
+            'class_id' => $data['class_id'],
+            'subject_id' => $data['subject_id'],
+        ])->with('success', 'Results saved.');
     }
 
-    //set function to get the lowest score
-    private function getLowestScore()
-    {
-        return ExamResults::where('school_id', session()->get('school_id'))
-            ->where('exam_date', session()->get('exam_date'))
-            ->where('class_id', session()->get('class_id'))
-            ->where('subject_id', session()->get('subject_id'))
-            ->min('score');
-    }
-
-    //function to get the highest score
-    private function getHighestScore()
-    {
-        return ExamResults::where('school_id', session()->get('school_id'))
-            ->where('exam_date', session()->get('exam_date'))
-            ->where('class_id', session()->get('class_id'))
-            ->where('subject_id', session()->get('subject_id'))
-            ->max('score');
-    }
-
-    //function for averagescore
-    private function getAverageScore()
-    {
-
-        return ExamResults::where('school_id', session()->get('school_id'))
-            ->where('exam_date', session()->get('exam_date'))
-            ->where('class_id', session()->get('class_id'))
-            ->where('subject_id', session()->get('subject_id'))
-            ->avg('score');
-
-    }
-
-    //function to handle the modal updates
     public function updateExamResult(Request $request)
     {
-        //validate the incoming request data
-        $validatedData = $request->validate([
+        $teacher = $this->teacherContext->requireTeacher();
+
+        $data = $request->validate([
+            'exam_id' => 'required|exists:exams,id',
+            'class_id' => 'required|exists:class_availables,id',
+            'subject_id' => 'required|exists:availablesubjects,id',
+            'result_id' => 'required|exists:exam_results,id',
             'score' => 'required|numeric|min:0|max:100',
             'remarks' => 'nullable|string|max:255',
-            'result_id' => 'required|exists:exam_results,student_id',
         ]);
 
-        //update the exam result record
-        ExamResults::where('student_id', $validatedData['result_id'])
-            ->where('school_id', session()->get('school_id'))
-            ->where('exam_date', session()->get('exam_date'))
-            ->where('class_id', session()->get('class_id'))
-            ->where('subject_id', session()->get('subject_id'))
-            ->update([
-                'score' => $validatedData['score'],
-                'remarks' => $validatedData['remarks'] ?? null,
-            ]);
-        
+        $exam = $this->exams->findForSchool($teacher, (int) $data['exam_id']);
+        abort_unless($exam->isOpen(), 403, 'Published exams are locked.');
+        abort_unless($this->exams->canMark($teacher, $exam, (int) $data['class_id'], (int) $data['subject_id']), 403);
 
-        
+        $this->exams->updateMark($exam, (int) $data['result_id'], (int) $data['score'], $data['remarks'] ?? null);
 
-        //redirect back with success message
-        return redirect()->route('teacher.postresults')->with('success', 'Exam result updated successfully.');
+        return redirect()->route('teacher.postresults', [
+            'exam_id' => $exam->id,
+            'class_id' => $data['class_id'],
+            'subject_id' => $data['subject_id'],
+        ])->with('success', 'Exam result updated.');
     }
-
-
 }
