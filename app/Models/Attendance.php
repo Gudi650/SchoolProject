@@ -14,6 +14,7 @@ class Attendance extends Model
         'school_id',
         'date',
         'status',
+        'note',
     ];
 
     //relationship with student

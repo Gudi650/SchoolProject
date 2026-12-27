@@ -76,8 +76,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/student-panel/assignments', [AssignmentController::class, 'showStudentAssignments'])->name('student.assignments');
     Route::post('/student-panel/assignments', [AssignmentController::class, 'storeStudentAssignmentSubmission'])->name('student.assignments.submit');
 
-    Route::get('/student-panel/attendance/checkin', [Student::class, 'showAttendanceCheckin'])->name('student.attendance.checkin');
-
+    Route::get('/student-panel/attendance/checkin', fn () => redirect()->route('student.attendance.report'))->name('student.attendance.checkin');
     Route::get('/student-panel/attendance/attendancereport', [Student::class, 'showAttendanceReport'])->name('student.attendance.report');
 
     Route::get('/student-panel/health', [StudentHealthController::class, 'index'])->name('student.health');
@@ -261,12 +260,7 @@ Route::get('/teacher-studentenrollment-analytics', [StudentApplicants::class, 'V
 
     //for registering students attendance view route using controller
     Route::get('/teacher-registerstudentattendance', [AttendanceController::class, 'registerStudentAttendance'])->name('teacher.registerstudentattendance.view');
-
-    //handling all student present attendance 
-    Route::post('/teacher-registerstudentattendance', [AttendanceController::class, 'markAllPresent'])->name('registerstudentattendance.allpresent');
-
-    //handling all student present except selected students
-    Route::post('/teacher-registerstudentattendance-exceptabsent', [AttendanceController::class, 'markPresentExceptAbsent'])->name('registerstudentattendance.presentexceptabsent');
+    Route::post('/teacher-registerstudentattendance', [AttendanceController::class, 'saveAttendance'])->name('teacher.registerstudentattendance.save');
 
 
     /////////////////////////////////////////////////////////// end of register student attendance routes
@@ -277,6 +271,8 @@ Route::get('/teacher-studentenrollment-analytics', [StudentApplicants::class, 'V
     //view the student Attendance report using controller
     Route::get('/teacher-studentattendancereport', [StudentAttendanceReport::class, 'ViewStudentAttendance'])
     ->name('studentattendancereport');
+    Route::get('/teacher-studentattendancereport/export', [StudentAttendanceReport::class, 'export'])
+    ->name('studentattendancereport.export');
 
 
 

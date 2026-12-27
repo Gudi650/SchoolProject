@@ -131,28 +131,17 @@ class Student extends Controller
         return view('StudentPanel.exams-results', compact('student', 'terms', 'currentTerm', 'previousTerm'));
     }
 
-    public function showAttendanceCheckin()
-    {
-        $student = $this->studentContext->loggedInStudent();
-        $today = null;
-        $records = collect();
-        if ($student) {
-            $today = Attendance::where('student_id', $student->id)->whereDate('date', today())->first();
-            $records = Attendance::where('student_id', $student->id)->orderByDesc('date')->limit(15)->get();
-        }
-
-        return view('StudentPanel.attendance.checkin', compact('student', 'today', 'records'));
-    }
-
     public function showAttendanceReport()
     {
         $student = $this->studentContext->loggedInStudent();
         $records = collect();
         $stats = ['total' => 0, 'present' => 0, 'absent' => 0, 'pct' => 0];
         $monthly = collect();
+        $today = null;
 
         if ($student) {
             $records = Attendance::where('student_id', $student->id)->orderByDesc('date')->get();
+            $today = $records->first(fn ($r) => \Carbon\Carbon::parse($r->date)->isToday());
             $total = $records->count();
             $present = $records->where('status', '1')->count();
             $absent = $records->where('status', '0')->count();
@@ -169,7 +158,7 @@ class Student extends Controller
                 ->take(6);
         }
 
-        return view('StudentPanel.attendance.attendancereport', compact('student', 'records', 'stats', 'monthly'));
+        return view('StudentPanel.attendance.attendancereport', compact('student', 'records', 'stats', 'monthly', 'today'));
     }
 
     private function gradeLabel(int $score): string

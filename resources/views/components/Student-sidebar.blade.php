@@ -47,31 +47,9 @@
             <i class="bi bi-cash-coin"></i> Fees Payment
         </a>
 
-        <!-- Attendance dropdown -->
-        <div class="relative">
-          <button id="attendanceToggle" aria-expanded="{{ request()->routeIs('student.attendance.*') ? 'true' : 'false' }}" class="w-full flex items-center justify-between gap-3 p-2 rounded-md {{ request()->routeIs('student.attendance.*') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">
-            <span class="flex items-center gap-3"><i class="bi bi-calendar-check"></i> Attendance</span>
-            <i class="bi bi-chevron-down text-sm transition-transform duration-200 {{ request()->routeIs('student.attendance.*') ? 'rotate-180' : '' }}"></i>
-          </button>
-
-          <!-- inline submenu: appears like other sidebar links but indented -->
-          <ul id="attendanceMenu" class="{{ request()->routeIs('student.attendance.*') ? 'mt-1 space-y-1' : 'hidden mt-1 space-y-1' }}">
-      <li>
-        <a href="{{ route('student.attendance.checkin') }}" class="group flex items-center gap-3 p-2 rounded-md pl-10 {{ request()->routeIs('student.attendance.checkin') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">
-          <i class="bi bi-person-check text-lg text-gray-600 group-hover:text-indigo-600 transition-colors duration-150"></i>
-          <span>Check In</span>
+        <a href="{{ route('student.attendance.report') }}" class="flex items-center gap-3 p-2 rounded-md {{ request()->routeIs('student.attendance.*') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">
+          <i class="bi bi-calendar-check"></i> Attendance
         </a>
-      </li>
-      <li>
-        <a href="{{ route('student.attendance.report') }}" class="group flex items-center gap-3 p-2 rounded-md pl-10 {{ request()->routeIs('student.attendance.report') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">
-
-          <i class="bi bi-file-earmark-text text-lg text-gray-600 group-hover:text-indigo-600 transition-colors duration-150"></i>
-
-          <span>Report</span>
-        </a>
-      </li>
-          </ul>
-        </div>
         <a href="{{ route('student.announcements') }}" class="{{ $navBase }} {{ request()->routeIs('student.announcements') ? $navActive : $navInactive }}">
           <i class="bi bi-bell"></i> Announcement
         </a>

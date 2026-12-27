@@ -12,84 +12,73 @@ class AttendanceController extends Controller
     {
     }
 
-    public function registerStudentAttendance()
+    public function registerStudentAttendance(Request $request)
     {
-        $data = $this->teacherContext->attendanceContext();
-        $teacher = $data['teacher'];
+        $data = $this->requireClassTeacher();
+        $date = $request->input('date', now()->toDateString());
 
-        if (!$this->teacherContext->isClassTeacher($teacher) || !$data['classId']) {
-            return redirect()->back()->with('error', 'You are not authorized to access this page.');
-        }
+        $existing = Attendance::where('class-available_id', $data['classId'])
+            ->whereDate('date', $date)
+            ->get()
+            ->keyBy('student_id');
 
         return view('TeacherPanel.registerattendance', [
             'students' => $data['students'],
             'className' => $data['className'],
-            'Tablenumber' => 1,
-            'schoolId' => $data['schoolId'],
             'classId' => $data['classId'],
+            'date' => $date,
+            'existing' => $existing,
+            'editing' => $existing->isNotEmpty(),
         ]);
     }
 
-    public function markAllPresent(Request $request)
+    public function saveAttendance(Request $request)
     {
-        $data = $this->teacherContext->attendanceContext();
-        $validatedData = $request->validate(['date' => 'required|date']);
-        $date = $validatedData['date'];
+        $data = $this->requireClassTeacher();
 
-        $existingAttendance = Attendance::where('class-available_id', $data['classId'])
-            ->where('date', $date)
-            ->first();
-
-        if ($existingAttendance) {
-            return redirect()->back()->with('error', 'Attendance for this date has already been recorded, Please cross-check the date you inserted.');
-        }
-
-        foreach ($data['students'] as $student) {
-            Attendance::create([
-                'student_id' => $student->id,
-                'class-available_id' => $data['classId'],
-                'school_id' => $data['schoolId'],
-                'date' => $date,
-                'status' => '1',
-            ]);
-        }
-
-        return redirect()->back()->with('success', 'All students have been marked as present for the date '.$date.'.');
-    }
-
-    public function markPresentExceptAbsent(Request $request)
-    {
-        $validatedData = $request->validate([
+        $validated = $request->validate([
             'date' => 'required|date',
-            'absent_students' => 'array',
-            'absent_students.*' => 'integer|exists:students,id',
+            'status' => 'required|array',
+            'status.*' => 'required|in:1,0',
+            'note' => 'nullable|array',
+            'note.*' => 'nullable|string|max:255',
         ]);
 
+        $studentIds = $data['students']->pluck('id');
+
+        foreach ($studentIds as $studentId) {
+            if (!array_key_exists($studentId, $validated['status'])) {
+                continue;
+            }
+
+            Attendance::updateOrCreate(
+                [
+                    'student_id' => $studentId,
+                    'class-available_id' => $data['classId'],
+                    'date' => $validated['date'],
+                ],
+                [
+                    'school_id' => $data['schoolId'],
+                    'teacher_id' => $data['teacher']->id,
+                    'status' => $validated['status'][$studentId],
+                    'note' => $validated['note'][$studentId] ?? null,
+                ]
+            );
+        }
+
+        return redirect()
+            ->route('teacher.registerstudentattendance.view', ['date' => $validated['date']])
+            ->with('success', 'Attendance saved for ' . $validated['date'] . '.');
+    }
+
+    private function requireClassTeacher(): array
+    {
         $data = $this->teacherContext->attendanceContext();
-        $date = $validatedData['date'];
-        $absentStudents = $validatedData['absent_students'] ?? [];
-        $presentStudents = $data['students']->whereNotIn('id', $absentStudents);
 
-        foreach ($presentStudents as $student) {
-            Attendance::create([
-                'student_id' => $student->id,
-                'class-available_id' => $data['classId'],
-                'school_id' => $data['schoolId'],
-                'date' => $date,
-                'status' => '1',
-            ]);
+        if (!$this->teacherContext->isClassTeacher($data['teacher']) || !$data['classId']) {
+            abort(403, 'Only the class teacher can manage attendance.');
         }
 
-        foreach ($absentStudents as $studentId) {
-            Attendance::create([
-                'student_id' => $studentId,
-                'class-available_id' => $data['classId'],
-                'school_id' => $data['schoolId'],
-                'date' => $date,
-                'status' => '0',
-            ]);
-        }
-
-        return redirect()->back()->with('success', 'Attendance has been recorded. Present students have been marked for the date '.$date.'.');
+        return $data;
     }
 }

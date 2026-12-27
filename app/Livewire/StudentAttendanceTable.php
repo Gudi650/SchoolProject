@@ -5,7 +5,6 @@ namespace App\Livewire;
 use App\Models\Attendance;
 use Livewire\Component;
 use Livewire\WithPagination;
-use Illuminate\Pagination\LengthAwarePaginator;
 
 class StudentAttendanceTable extends Component
 {
@@ -14,43 +13,45 @@ class StudentAttendanceTable extends Component
     public $classId;
     public $schoolId;
     public $searchTerm = '';
+    public $statusFilter = 'all';
 
     protected $listeners = ['searchResultsUpdated' => 'updateSearchTerm'];
 
     public function updateSearchTerm($term)
     {
         $this->searchTerm = $term;
-        $this->resetPage(); // reset pagination when searching
+        $this->resetPage();
+    }
+
+    public function setStatus($status)
+    {
+        $this->statusFilter = $status;
+        $this->resetPage();
     }
 
     public function render()
     {
         $query = Attendance::where('school_id', $this->schoolId)
-        ->where('class-available_id', $this->classId)
-        ->with('student');
+            ->where('class-available_id', $this->classId)
+            ->with('student')
+            ->latest('date');
 
-    // If a search term exists, filter
-    if ($this->searchTerm) {
-        $query->where(function ($q) {
-            $q->whereHas('student', function ($q2) {
-                $q2->where('fname', 'like', "%{$this->searchTerm}%")
-                   ->orWhere('lname', 'like', "%{$this->searchTerm}%")
-                   ->orWhere('mname', 'like', "%{$this->searchTerm}%");
-                   //->orWhere('admission_number', 'like', "%{$this->searchTerm}%");
+        if ($this->searchTerm) {
+            $query->whereHas('student', function ($q) {
+                $q->where('fname', 'like', "%{$this->searchTerm}%")
+                    ->orWhere('lname', 'like', "%{$this->searchTerm}%")
+                    ->orWhere('mname', 'like', "%{$this->searchTerm}%");
             });
-            //->orWhere('note', 'like', "%{$this->searchTerm}%");
-        });
+        }
+
+        if ($this->statusFilter === 'present') {
+            $query->where('status', 1);
+        } elseif ($this->statusFilter === 'absent') {
+            $query->where('status', 0);
+        }
+
+        return view('livewire.student-attendance-table', [
+            'rows' => $query->paginate(10),
+        ]);
     }
-
-    return view('livewire.student-attendance-table', [
-        'students' => $query->paginate(10), // always a paginator
-    ]);
-
-    }
-
 }
-
-
-
-
-

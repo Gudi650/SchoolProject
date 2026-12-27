@@ -16,8 +16,8 @@
             <div class="flex items-center gap-3">
               <button id="sidebarToggle" class="md:hidden p-2 bg-indigo-600 text-white rounded"><i class="bi bi-list"></i></button>
               <div>
-                <h1 class="text-lg md:text-2xl font-bold text-indigo-800">Attendance Report</h1>
-                <p class="text-sm text-gray-500 mt-1">Your attendance history</p>
+                <h1 class="text-lg md:text-2xl font-bold text-indigo-800">Attendance</h1>
+                <p class="text-sm text-gray-500 mt-1">View only. Your class teacher records the register.</p>
               </div>
             </div>
             @if ($records->isNotEmpty())
@@ -39,6 +39,15 @@
               <h2 class="text-lg font-semibold text-gray-900">{{ $student->fname }} {{ $student->lname }}</h2>
               <p class="text-sm text-gray-500">{{ $className }} · ID {{ $student->id }}</p>
             </div>
+          </div>
+
+          <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-4">
+            <p class="text-sm text-gray-500">Today</p>
+            @if($today)
+              <p class="text-lg font-semibold {{ $today->status == 1 ? 'text-green-700' : 'text-red-700' }}">{{ $today->status == 1 ? 'Present' : 'Absent' }}</p>
+            @else
+              <p class="text-lg font-semibold text-gray-600">Not marked yet</p>
+            @endif
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
@@ -88,6 +97,7 @@
                     <tr>
                       <th class="px-4 py-3">Date</th>
                       <th class="px-4 py-3">Status</th>
+                      <th class="px-4 py-3">Note</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-gray-100">
@@ -101,6 +111,7 @@
                             <span class="text-xs font-semibold uppercase px-2 py-1 rounded-full bg-red-50 text-red-700">Absent</span>
                           @endif
                         </td>
+                        <td class="px-4 py-3 text-gray-600">{{ $record->note ?: '—' }}</td>
                       </tr>
                     @endforeach
                   </tbody>
@@ -109,11 +120,6 @@
             @endif
           </section>
 
-          <div class="flex gap-3">
-            <a href="{{ route('student.attendance.checkin') }}" class="inline-flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded text-sm">
-              <i class="bi bi-person-check-fill"></i> Check In
-            </a>
-          </div>
         @endif
       </div>
     </main>
