@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\ClassAvailable;
+use App\Models\EnrollmentSetting;
 use App\Models\parentEnrolllment;
 use App\Models\School;
 use App\Models\studentEnrollDetails;
@@ -30,6 +31,7 @@ class StudentEnrollment extends Component
     //properties for student enrollment
     public $schools;
     public $classes;
+    public $academicYear;
     public $student_enrollment_id;
     public $schoolname;
 
@@ -215,6 +217,9 @@ class StudentEnrollment extends Component
         $this->classes = $this->school_id
             ? ClassAvailable::where('school_id', $this->school_id)->orderBy('name')->get()
             : collect();
+        $this->academicYear = $this->school_id
+            ? EnrollmentSetting::forSchool($this->school_id)->academic_year
+            : null;
 
         return view('livewire.student-enrollment');
     }
@@ -428,6 +433,10 @@ class StudentEnrollment extends Component
             $this->validatestep3();
             $this->validatestep4();
             $this->validatestep5();
+            if (!EnrollmentSetting::forSchool($this->school_id)->applications_open) {
+                $this->addError('school_id', 'Applications are closed for this school.');
+                return;
+            }
         }catch(ValidationValidationException $e)
         {
             //handle the validation exception

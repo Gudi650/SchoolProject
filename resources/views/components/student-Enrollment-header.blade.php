@@ -7,7 +7,7 @@
         </svg>
     </div>
     <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Student Enrollment</h1>
-    <p class="mt-2 text-slate-600">New student registration form for academic year 2024-2025</p>
+    <p class="mt-2 text-slate-600">New student registration form{{ !empty($academicYear) ? ' for academic year '.$academicYear : '' }}</p>
 </div>
 
 <!-- End Header -->

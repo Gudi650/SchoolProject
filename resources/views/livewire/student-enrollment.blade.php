@@ -11,7 +11,7 @@
             <div class="max-w-4xl mx-auto">
                 <!-- Header -->
 
-                @include('components.student-enrollment-header')
+                @include('components.student-enrollment-header', ['academicYear' => $academicYear ?? null])
 
                 <!-- Main Card -->
                 <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
@@ -382,7 +382,7 @@
         <div class="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
             <div class="max-w-4xl mx-auto">
                 <!-- Header -->
-                @include('../components/student-enrollment-header')
+                @include('components.student-enrollment-header', ['academicYear' => $academicYear ?? null])
 
                 <!-- Main Card -->
                 <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
@@ -631,7 +631,7 @@
         <div class="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
             <div class="max-w-4xl mx-auto">
                 <!-- Header -->
-                @include('../components/student-Enrollment-header');
+                @include('components.student-enrollment-header', ['academicYear' => $academicYear ?? null])
 
                 <!-- Main Card -->
                 <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
@@ -950,7 +950,7 @@
         <div class="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
             <div class="max-w-4xl mx-auto">
                 <!-- Header -->
-                @include('../components/student-Enrollment-header');
+                @include('components.student-enrollment-header', ['academicYear' => $academicYear ?? null])
 
                 <!-- Main Card -->
                 <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
@@ -1232,7 +1232,7 @@
         <div class="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
             <div class="max-w-4xl mx-auto">
                 <!-- Header -->
-                @include('../components/student-Enrollment-header');
+                @include('components.student-enrollment-header', ['academicYear' => $academicYear ?? null])
 
                 <!-- Main Card -->
                 <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
@@ -1846,7 +1846,7 @@
         <div class="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
             <div class="max-w-4xl mx-auto">
                 <!-- Header -->
-                @include('../components/student-Enrollment-header');
+                @include('components.student-enrollment-header', ['academicYear' => $academicYear ?? null])
 
                 <!-- Main Card -->
                 <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">

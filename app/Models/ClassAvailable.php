@@ -15,7 +15,8 @@ class ClassAvailable extends Model
     //fillable
     protected $fillable = [
         'name', 
-        'school_id'
+        'school_id',
+        'capacity',
     ];
 
     //relationship with school model (many-to-many)

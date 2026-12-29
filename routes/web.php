@@ -116,6 +116,7 @@ Route::middleware('auth')->group(function () {
 
 //route to show student enrollment settings
 Route::get('/teacher-studentenrollment', [StudentApplicants::class, 'showSettings'])->name('teacher.studentenrollment.settings');
+Route::post('/teacher-studentenrollment', [StudentApplicants::class, 'saveSettings'])->name('teacher.studentenrollment.settings.save');
 
 
 //////////////////////////////////////////////////////////////////////////////////

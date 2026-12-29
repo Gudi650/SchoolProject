@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AdmissionPayment;
 use App\Models\ClassAvailable;
+use App\Models\EnrollmentSetting;
 use App\Models\ParentData;
 use App\Models\SchoolAdmissionFee;
 use App\Models\Student;
@@ -53,9 +54,44 @@ class StudentApplicants extends Controller
 
     public function showSettings()
     {
-        $this->teacherContext->requireTeacher();
+        $teacher = $this->teacherContext->requireTeacher();
+        $setting = EnrollmentSetting::forSchool($teacher->school_id);
+        $fee = (float) (SchoolAdmissionFee::where('school_id', $teacher->school_id)->value('amount') ?? 0);
+        $classes = ClassAvailable::where('school_id', $teacher->school_id)->withCount('students')->orderBy('name')->get();
 
-        return view('TeacherPanel.studentenrollment.enrollmentSettings');
+        return view('TeacherPanel.studentenrollment.enrollmentSettings', compact('setting', 'fee', 'classes'));
+    }
+
+    public function saveSettings(Request $request)
+    {
+        $teacher = $this->teacherContext->requireTeacher();
+        $request->merge([
+            'capacity' => collect($request->input('capacity', []))->map(fn ($v) => $v === '' || $v === null ? null : $v)->all(),
+        ]);
+        $data = $request->validate([
+            'academic_year' => ['required', 'string', 'max:20'],
+            'interview_fee' => ['required', 'numeric', 'min:0'],
+            'applications_open' => ['nullable'],
+            'capacity' => ['nullable', 'array'],
+            'capacity.*' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        EnrollmentSetting::forSchool($teacher->school_id)->update([
+            'applications_open' => $request->boolean('applications_open'),
+            'academic_year' => $data['academic_year'],
+        ]);
+
+        SchoolAdmissionFee::updateOrCreate(
+            ['school_id' => $teacher->school_id],
+            ['amount' => $data['interview_fee']]
+        );
+
+        foreach ($data['capacity'] ?? [] as $classId => $capacity) {
+            ClassAvailable::where('id', $classId)->where('school_id', $teacher->school_id)
+                ->update(['capacity' => $capacity ?: null]);
+        }
+
+        return back()->with('success', 'Enrollment settings saved.');
     }
 
     public function RejectApplicant(int $id)
@@ -111,6 +147,10 @@ class StudentApplicants extends Controller
 
         $class = ClassAvailable::where('id', $data['class_id'])->where('school_id', $teacher->school_id)->first();
         abort_if(!$class, 403);
+
+        if ($class->capacity && Student::where('class_id', $class->id)->count() >= $class->capacity) {
+            return back()->with('error', $class->name.' is full.');
+        }
 
         $enrollment = $applicant->studentEnrollment;
         $parent = $enrollment?->parentEnrollment;
