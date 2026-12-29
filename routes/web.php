@@ -115,9 +115,7 @@ Route::middleware('auth')->group(function () {
 ///routes for student enrollment
 
 //route to show student enrollment settings
-Route::get('/teacher-studentenrollment',function(){
-    return view('TeacherPanel.studentenrollment.enrollmentSettings');
-})->name('teacher.studentenrollment.settings');
+Route::get('/teacher-studentenrollment', [StudentApplicants::class, 'showSettings'])->name('teacher.studentenrollment.settings');
 
 
 //////////////////////////////////////////////////////////////////////////////////
@@ -135,6 +133,18 @@ Route::post('/teacher-rejectapplicant/{id}',
 Route::post('/teacher-approveapplicant/{id}',
 [StudentApplicants::class,'ApproveApplicant'])
 ->name('teacher.studentenrollment.approveapplicant');
+
+Route::post('/teacher-passapplicant/{id}',
+[StudentApplicants::class,'PassApplicant'])
+->name('teacher.studentenrollment.passapplicant');
+
+Route::post('/teacher-failapplicant/{id}',
+[StudentApplicants::class,'FailApplicant'])
+->name('teacher.studentenrollment.failapplicant');
+
+Route::post('/teacher-admitapplicant/{id}',
+[StudentApplicants::class,'AdmitApplicant'])
+->name('teacher.studentenrollment.admitapplicant');
 
 // AJAX route to get applicants counts (pending, approved, rejected)
 Route::get('/teacher-studentenrollment-counts',

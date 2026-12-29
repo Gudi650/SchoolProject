@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\ClassAvailable;
 use App\Models\parentEnrolllment;
 use App\Models\School;
 use App\Models\studentEnrollDetails;
@@ -28,8 +29,15 @@ class StudentEnrollment extends Component
 
     //properties for student enrollment
     public $schools;
+    public $classes;
     public $student_enrollment_id;
     public $schoolname;
+
+    public function mount($schools = null)
+    {
+        $this->schools = $schools ?? School::all();
+        $this->classes = collect();
+    }
 
     //step 1: Personal Information
     public $fname;
@@ -204,6 +212,10 @@ class StudentEnrollment extends Component
 
     public function render()
     {
+        $this->classes = $this->school_id
+            ? ClassAvailable::where('school_id', $this->school_id)->orderBy('name')->get()
+            : collect();
+
         return view('livewire.student-enrollment');
     }
 
@@ -232,8 +244,9 @@ class StudentEnrollment extends Component
                 $this->profilePicturePath = $this->student_profile_picture->store('student_profiles', 'public');
             }
 
-            //create a unique student enrollment id
-            $this->generateNewEnrollmentId();
+            if (!$this->student_enrollment_id) {
+                $this->generateNewEnrollmentId();
+            }
 
             //get the school name
             $this->schoolname = $this->getSchoolNameById($this->school_id);
@@ -313,7 +326,12 @@ class StudentEnrollment extends Component
         try{
 
             $this->validate([
-            'grade_applied_for' => 'required|string|max:50',
+            'grade_applied_for' => ['required', 'exists:class_availables,id', function ($attr, $value, $fail) {
+                $ok = ClassAvailable::where('id', $value)->where('school_id', $this->school_id)->exists();
+                if (!$ok) {
+                    $fail('Select a class from the chosen school.');
+                }
+            }],
             'previous_school_name' => 'nullable|string|max:255',
             'previous_grades' => 'nullable|string|max:255',
             'admission_date' => 'nullable|date',
@@ -429,7 +447,7 @@ class StudentEnrollment extends Component
                 [
                     //guardian info
                     'fname' => $this->firstname,
-                    'mname' => $this->middlename,
+                    'mname' => $this->middlename ?: '',
                     'lname' => $this->lastname,
                     'relationship' => $this->relationship,
                     'gender' => $this->guardian_gender,
@@ -459,7 +477,13 @@ class StudentEnrollment extends Component
                     'previous_school_name' => $this->previous_school_name,
                     'student_enrollment_id' => $this->student_enrollment_id,
                     'parent_enrollment_id' => $parentEnrollment->id,
-                    'profile_picture' => $this->profilePicturePath,
+                    'student_profile_picture' => $this->profilePicturePath,
+                    'email' => $this->email,
+                    'phone' => $this->phone,
+                    'street' => $this->street,
+                    'ward' => $this->ward,
+                    'city' => $this->city,
+                    'district' => $this->district,
                 ]
 
             ); 
@@ -495,7 +519,8 @@ class StudentEnrollment extends Component
                 [
                     //academic info
                     'admission_date' => $this->admission_date,
-                    'grade_applied_for' => $this->grade_applied_for,
+                    'grade_applied_for' => ClassAvailable::find($this->grade_applied_for)?->name ?? $this->grade_applied_for,
+                    'class_id' => $this->grade_applied_for,
                     'previous_school_name' => $this->previous_school_name,
                     'academic_records' => json_encode($storedAcademicRecords),
                     'transfer_certificate' => json_encode($storedTransferCertificates),

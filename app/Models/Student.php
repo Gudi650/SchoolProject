@@ -17,6 +17,7 @@ class Student extends Model
         'date_of_birth',
         'gender',
         'class_id',
+        'phone',
         'street',
         'ward',
         'city',

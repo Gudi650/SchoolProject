@@ -293,7 +293,7 @@
 
                                     <!--a dropdown for user to select school-->
                                     <div class="relative">
-                                        <select wire:model="school_id" class="flex h-10 w-full appearance-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-offset-0 focus:border-blue-500 focus:ring-blue-200 hover:border-slate-400 transition-all duration-200">
+                                        <select wire:model.live="school_id" class="flex h-10 w-full appearance-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-offset-0 focus:border-blue-500 focus:ring-blue-200 hover:border-slate-400 transition-all duration-200">
 
                                             <option value="">Select a school</option>
                                             <!--check if the schools variable is available-->
@@ -1084,19 +1084,10 @@
                                     </label>
                                     <div class="relative">
                                         <select wire:model="grade_applied_for" class="flex h-10 w-full appearance-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-offset-0 focus:border-blue-500 focus:ring-blue-200 hover:border-slate-400 transition-all duration-200">
-                                            <option value="">Select an option</option>
-                                            <option value="grade-1">Grade 1</option>
-                                            <option value="grade-2">Grade 2</option>
-                                            <option value="grade-3">Grade 3</option>
-                                            <option value="grade-4">Grade 4</option>
-                                            <option value="grade-5">Grade 5</option>
-                                            <option value="grade-6">Grade 6</option>
-                                            <option value="grade-7">Grade 7</option>
-                                            <option value="grade-8">Grade 8</option>
-                                            <option value="grade-9">Grade 9</option>
-                                            <option value="grade-10">Grade 10</option>
-                                            <option value="grade-11">Grade 11</option>
-                                            <option value="grade-12">Grade 12</option>
+                                            <option value="">Select class</option>
+                                            @foreach ($classes ?? [] as $class)
+                                                <option value="{{ $class->id }}">{{ $class->name }}</option>
+                                            @endforeach
                                         </select>
                                         <svg class="absolute right-3 top-3 h-4 w-4 text-slate-400 pointer-events-none" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <polyline points="6 9 12 15 18 9"></polyline>
@@ -2676,7 +2667,7 @@
 
                                         <!--check if the grade_applied variable exists-->
                                         @if (!empty($grade_applied_for))
-                                            <span class="text-sm text-slate-900 font-medium">{{ $grade_applied_for }}</span>
+                                            <span class="text-sm text-slate-900 font-medium">{{ optional(($classes ?? collect())->firstWhere('id', $grade_applied_for))->name ?? $grade_applied_for }}</span>
                                         @else
                                             <span class="text-sm text-slate-400 italic">Grade Not Provided</span>
                                         @endif
@@ -2690,15 +2681,10 @@
                                                     wire:model="grade_applied_for"
                                                     class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                                 >
-                                                    <option value="">Select Grade</option>
-                                                    <option value="Kindergarten">Kindergarten</option>
-                                                    <option value="1st Grade">1st Grade</option>
-                                                    <option value="2nd Grade">2nd Grade</option>
-                                                    <option value="3rd Grade">3rd Grade</option>
-                                                    <option value="4th Grade">4th Grade</option>
-                                                    <option value="5th Grade">5th Grade</option>
-                                                    <option value="6th Grade">6th Grade</option>
-                                                    <option value="7th Grade">7th Grade</option>
+                                                    <option value="">Select class</option>
+                                                    @foreach ($classes ?? [] as $class)
+                                                        <option value="{{ $class->id }}">{{ $class->name }}</option>
+                                                    @endforeach
 
                                                 </select>
                                                 @error('grade_applied_for')

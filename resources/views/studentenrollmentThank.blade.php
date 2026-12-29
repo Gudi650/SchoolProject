@@ -22,9 +22,9 @@
     </p>
 
     <!-- Button -->
-    <a href="/" 
+    <a href="{{ route('showlogin') }}"
        class="inline-block bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-3 rounded-lg transition">
-      Back to Home
+      Back to login
     </a>
   </div>
 </body>
