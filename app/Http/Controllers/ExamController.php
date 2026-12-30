@@ -38,7 +38,7 @@ class ExamController extends Controller
         ]);
 
         abort_unless(
-            ClassAvailable::active()
+            ClassAvailable::selectable()
                 ->where('school_id', $teacher->school_id)
                 ->whereIn('id', $data['class_ids'])
                 ->count() === count(array_unique($data['class_ids'])),

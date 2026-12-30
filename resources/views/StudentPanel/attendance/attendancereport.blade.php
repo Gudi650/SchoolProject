@@ -1,7 +1,7 @@
 <x-Student-sidebar>
 
     @php
-      $className = $student?->classAvailables?->name ?? 'N/A';
+      $className = $student?->classDisplayName ?? 'N/A';
       $csv = "date,status\n";
       foreach ($records as $r) {
           $csv .= $r->date . ',' . ($r->status == '1' ? 'present' : 'absent') . "\n";

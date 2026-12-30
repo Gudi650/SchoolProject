@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\AssignedRole;
 use App\Models\ClassAvailable;
 use App\Models\School;
+use App\Models\Student;
+use App\Models\Subclass;
 use App\Models\Teacher;
 use App\Models\TeacherRole;
 use App\Models\User;
@@ -59,6 +61,40 @@ class ManageClassesTest extends TestCase
         $this->actingAs($user)
             ->get(route('teacher.manageclasses'))
             ->assertForbidden();
+    }
+
+    public function test_head_teacher_can_create_subclasses_and_cannot_remove_one_assigned_to_students(): void
+    {
+        [$user, $school] = $this->headTeacher();
+
+        $this->actingAs($user)
+            ->post(route('teacher.managesubclasses.store'), ['subclass_name' => 'A'])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $subclass = Subclass::where('school_id', $school->id)->where('subclass_name', 'A')->firstOrFail();
+        $class = ClassAvailable::create(['name' => 'Class 1', 'school_id' => $school->id]);
+        $studentUser = User::factory()->create();
+        $student = Student::create([
+            'user_id' => $studentUser->id,
+            'fname' => 'Test',
+            'mname' => '',
+            'lname' => 'Student',
+            'date_of_birth' => '2015-01-01',
+            'gender' => 'female',
+            'class_id' => $class->id,
+            'subclass_id' => $subclass->id,
+            'school_id' => $school->id,
+        ]);
+
+        $this->assertSame('Class 1-A', $student->classDisplayName);
+
+        $this->actingAs($user)
+            ->delete(route('teacher.managesubclasses.remove', $subclass->id))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('subclasses', ['id' => $subclass->id]);
     }
 
     private function headTeacher(): array

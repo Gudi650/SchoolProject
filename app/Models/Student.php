@@ -17,6 +17,7 @@ class Student extends Model
         'date_of_birth',
         'gender',
         'class_id',
+        'subclass_id',
         'phone',
         'street',
         'ward',
@@ -39,6 +40,18 @@ class Student extends Model
     public function classAvailables()
     {
         return $this->belongsTo(ClassAvailable::class, 'class_id');
+    }
+
+    public function subclass()
+    {
+        return $this->belongsTo(Subclass::class);
+    }
+
+    public function getClassDisplayNameAttribute(): string
+    {
+        $name = $this->classAvailables?->name ?? '—';
+
+        return $this->subclass ? $name.'-'.$this->subclass->subclass_name : $name;
     }
 
     public function school()

@@ -30,7 +30,7 @@
           @forelse($rows as $r)
             <tr>
               <td class="px-4 py-3"><a class="text-indigo-700 font-medium" href="{{ route('accounting.feeBalances.show', $r->student->id) }}">{{ trim($r->student->fname.' '.$r->student->lname) }}</a></td>
-              <td class="px-4 py-3">{{ $r->student->classAvailables->name ?? '—' }}</td>
+              <td class="px-4 py-3">{{ $r->student->classDisplayName }}</td>
               <td class="px-4 py-3 text-right">{{ $fmt($r->billed) }}</td>
               <td class="px-4 py-3 text-right">{{ $fmt($r->paid) }}</td>
               <td class="px-4 py-3 text-right font-medium">{{ $fmt($r->balance) }}</td>

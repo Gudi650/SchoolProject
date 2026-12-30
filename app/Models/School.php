@@ -26,6 +26,11 @@ class School extends Model
         return $this->hasMany(ClassAvailable::class, 'school_id');
     }
 
+    public function subclasses()
+    {
+        return $this->hasMany(Subclass::class, 'school_id');
+    }
+
     //relationship with availablesubjet model
     public function availablesubjects()
     {

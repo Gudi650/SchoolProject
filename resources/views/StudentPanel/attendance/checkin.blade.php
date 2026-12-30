@@ -22,7 +22,7 @@
             </div>
             <div class="text-sm">
               <div class="font-medium">{{ $student ? trim($student->fname.' '.$student->lname) : 'No student profile' }}</div>
-              <div class="text-xs text-gray-500">{{ $student?->classAvailables?->name ?? '—' }} • ID {{ $student->id ?? '—' }}</div>
+              <div class="text-xs text-gray-500">{{ $student?->classDisplayName ?? '—' }} • ID {{ $student->id ?? '—' }}</div>
             </div>
           </div>
         </div>
@@ -37,7 +37,7 @@
               </div>
               <div>
                 <div id="profileName" class="text-lg font-semibold text-gray-800">{{ $student ? trim($student->fname.' '.$student->lname) : 'No student profile' }}</div>
-                <div id="profileMeta" class="text-sm text-gray-500">{{ $student?->classAvailables?->name ?? '—' }} • ID {{ $student->id ?? '—' }}</div>
+                <div id="profileMeta" class="text-sm text-gray-500">{{ $student?->classDisplayName ?? '—' }} • ID {{ $student->id ?? '—' }}</div>
               </div>
               <div class="ml-auto text-sm text-gray-500">
                 @if($today)

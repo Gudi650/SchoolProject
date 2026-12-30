@@ -5,7 +5,7 @@
     <div class="mb-6">
       <a href="{{ route('accounting.feeBalances') }}" class="text-sm text-indigo-600">← Balances</a>
       <h1 class="text-xl font-bold text-slate-900 mt-2">{{ trim($student->fname.' '.$student->lname) }}</h1>
-      <p class="text-sm text-slate-600">{{ $student->classAvailables->name ?? 'No class' }}</p>
+      <p class="text-sm text-slate-600">{{ $student->classDisplayName }}</p>
     </div>
     @if(session('success'))
       <div class="mb-4 p-3 rounded-lg bg-green-50 text-green-800 text-sm flex flex-wrap gap-3 items-center">

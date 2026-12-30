@@ -48,6 +48,32 @@
                 </div>
             </section>
 
+            <section class="bg-white p-4 rounded-lg shadow-sm space-y-4">
+                <div>
+                    <h2 class="font-semibold text-gray-900">Subclasses</h2>
+                    <p class="text-sm text-gray-500 mt-1">Create school-wide group names such as A or Blue. Students keep their class and can also be assigned to a subclass.</p>
+                </div>
+                <form action="{{ route('teacher.managesubclasses.store') }}" method="POST" class="flex flex-col sm:flex-row gap-3">
+                    @csrf
+                    <input name="subclass_name" value="{{ old('subclass_name') }}" required maxlength="255" placeholder="Subclass name, e.g. A or Blue" class="flex-1 border border-gray-300 rounded px-3 py-2">
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-2 rounded shadow">Add Subclass</button>
+                </form>
+                <div class="divide-y">
+                    @forelse ($subclasses as $subclass)
+                        <div class="flex items-center justify-between gap-4 py-3">
+                            <span class="font-medium text-gray-800">{{ $subclass->subclass_name }} <span class="text-xs text-gray-500">({{ $subclass->students_count }} students)</span></span>
+                            <form action="{{ route('teacher.managesubclasses.remove', $subclass->id) }}" method="POST" onsubmit="return confirm('Remove this subclass?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" @disabled($subclass->students_count > 0) class="text-sm text-red-600 disabled:text-gray-400 disabled:cursor-not-allowed">Remove</button>
+                            </form>
+                        </div>
+                    @empty
+                        <p class="py-3 text-sm text-gray-500">No subclasses created yet.</p>
+                    @endforelse
+                </div>
+            </section>
+
             @if ($archivedClasses->isNotEmpty())
                 <section class="bg-white p-4 rounded-lg shadow-sm">
                     <h2 class="font-semibold text-gray-900 mb-3">Archived classes</h2>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AssignedRole;
 use App\Models\ClassAvailable;
+use App\Models\Subclass;
 use App\Models\Teacher;
 use App\Models\TeacherRole;
 use App\Services\TeacherContextService;
@@ -42,6 +43,7 @@ class AssignClasses extends Controller
         return view('TeacherPanel.manageclasses', [
             'classes' => $classes->where('is_active', true),
             'archivedClasses' => $classes->where('is_active', false),
+            'subclasses' => Subclass::where('school_id', $head->school_id)->withCount('students')->orderBy('subclass_name')->get(),
         ]);
     }
 
@@ -63,6 +65,37 @@ class AssignClasses extends Controller
         ]);
 
         return back()->with('success', 'Class added.');
+    }
+
+    public function storeSubclass(Request $request)
+    {
+        $head = $this->teacherContext->requireHeadTeacher();
+        $data = $request->validate([
+            'subclass_name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('subclasses', 'subclass_name')->where(fn ($query) => $query->where('school_id', $head->school_id)),
+            ],
+        ]);
+
+        Subclass::create($data + ['school_id' => $head->school_id]);
+
+        return back()->with('success', 'Subclass added.');
+    }
+
+    public function removeSubclass(int $subclassId)
+    {
+        $head = $this->teacherContext->requireHeadTeacher();
+        $subclass = Subclass::where('id', $subclassId)->where('school_id', $head->school_id)->firstOrFail();
+
+        if ($subclass->students()->exists()) {
+            return back()->with('error', 'This subclass is assigned to students and cannot be removed.');
+        }
+
+        $subclass->delete();
+
+        return back()->with('success', 'Subclass removed.');
     }
 
     public function archiveClass(int $classId)

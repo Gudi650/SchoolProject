@@ -330,6 +330,8 @@ Route::get('/teacher-studentenrollment-analytics', [StudentApplicants::class, 'V
     Route::post('/teacher-manage-classes', [AssignClasses::class, 'storeClass'])->name('teacher.manageclasses.store');
     Route::patch('/teacher-manage-classes/{classId}/archive', [AssignClasses::class, 'archiveClass'])->name('teacher.manageclasses.archive');
     Route::patch('/teacher-manage-classes/{classId}/restore', [AssignClasses::class, 'restoreClass'])->name('teacher.manageclasses.restore');
+    Route::post('/teacher-manage-subclasses', [AssignClasses::class, 'storeSubclass'])->name('teacher.managesubclasses.store');
+    Route::delete('/teacher-manage-subclasses/{subclassId}', [AssignClasses::class, 'removeSubclass'])->name('teacher.managesubclasses.remove');
 
 
 

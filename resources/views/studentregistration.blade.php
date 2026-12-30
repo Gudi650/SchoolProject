@@ -102,38 +102,39 @@
                 Class/Grade
               </label>
 
-              <!--check if $classes is passed from the controller-->
-              @if (isset($classes) && $classes->isNotEmpty() )
-
+              @if ($classes->isNotEmpty())
                 <select id="classGrade" 
                 name="class_id" 
-                value = "{{ old('class') }}"
                 required 
                 class="w-full p-2 border rounded"
                 >
-                
                 <option value="">Select class</option>
-                <!--loop through to get the classes-->
-                @foreach ($classes as $class )
-
-                  <option value="{{ $class->id }}">
+                @foreach ($classes as $class)
+                  <option value="{{ $class->id }}" @selected(old('class_id') == $class->id)>
                     {{ $class->name }}
                   </option>
-
                 @endforeach
-
-                @else
+                </select>
+              @else
                 <div>
-                  <p class="">
-                     are not yet assigned in your school!
+                  <p class="text-sm text-gray-500">
+                     No classes have been added to your school yet.
                   </p>
                 </div>
-
               @endif
-
-
-              </select>
             </div>
+
+            @if ($subclasses->isNotEmpty())
+              <div>
+                <label class="block text-sm text-gray-600 mb-1" for="subclass">Subclass (optional)</label>
+                <select id="subclass" name="subclass_id" class="w-full p-2 border rounded">
+                  <option value="">No subclass</option>
+                  @foreach ($subclasses as $subclass)
+                    <option value="{{ $subclass->id }}" @selected(old('subclass_id') == $subclass->id)>{{ $subclass->subclass_name }}</option>
+                  @endforeach
+                </select>
+              </div>
+            @endif
 
             <div>
               <label class="block text-sm text-gray-600 mb-1">

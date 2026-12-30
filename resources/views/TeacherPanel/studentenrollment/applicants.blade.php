@@ -71,6 +71,14 @@
                                                                 <option value="{{ $class->id }}" @selected($applicant->class_id == $class->id)>{{ $class->name }}</option>
                                                             @endforeach
                                                         </select>
+                                                        @if($subclasses->isNotEmpty())
+                                                            <select name="subclass_id" class="border rounded px-2 py-1">
+                                                                <option value="">No subclass</option>
+                                                                @foreach($subclasses as $subclass)
+                                                                    <option value="{{ $subclass->id }}">{{ $subclass->subclass_name }}</option>
+                                                                @endforeach
+                                                            </select>
+                                                        @endif
                                                         <button class="px-2 py-1 bg-indigo-600 text-white rounded">Admit</button>
                                                     </form>
                                                 @endif

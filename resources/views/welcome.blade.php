@@ -21,7 +21,7 @@
             <!--checking if there is a student object-->
             @if ($student)
               <h2 class="text-lg font-bold">{{ trim($student->fname.' '.$student->lname) }}</h2>
-              <p class="text-sm text-gray-500">Class: {{ $student->classAvailables->name ?? '—' }}</p>
+              <p class="text-sm text-gray-500">Class: {{ $student->classDisplayName }}</p>
               <p class="text-sm text-gray-500">ID: {{ $student->id }}</p>
             @else
               <h2 class="text-lg font-bold">No student profile</h2>

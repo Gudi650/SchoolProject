@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ClassAvailable;
 use App\Models\ParentData;
 use App\Models\Student;
+use App\Models\Subclass;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -26,7 +27,9 @@ class ParentregistrationController extends Controller
 
         
         //pass the data to the view as well
-        return view('studentregistration', ['classes' => $classes]);
+        $subclasses = Subclass::where('school_id', session('school_id'))->orderBy('subclass_name')->get();
+
+        return view('studentregistration', compact('classes', 'subclasses'));
 
     }
 
@@ -94,6 +97,12 @@ class ParentregistrationController extends Controller
                 Rule::exists('class_availables', 'id')->where(fn ($query) => $query
                     ->where('school_id', session('school_id'))
                     ->where('is_active', true)),
+            ],
+            'subclass_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('subclasses', 'id')->where(fn ($query) => $query
+                    ->where('school_id', session('school_id'))),
             ],
             'street' => 'nullable|string|max:255',
             'ward' => 'nullable|string|max:255',

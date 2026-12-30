@@ -8,12 +8,14 @@ use App\Models\EnrollmentSetting;
 use App\Models\ParentData;
 use App\Models\SchoolAdmissionFee;
 use App\Models\Student;
+use App\Models\Subclass;
 use App\Models\studentEnrollDetails;
 use App\Models\User;
 use App\Services\TeacherContextService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class StudentApplicants extends Controller
 {
@@ -33,6 +35,7 @@ class StudentApplicants extends Controller
             'admittedapplicants' => $this->applicantsByStatus($schoolId, 'admitted'),
             'rejectedapplicants' => $this->applicantsByStatus($schoolId, ['rejected', 'failed']),
             'classes' => ClassAvailable::active()->where('school_id', $schoolId)->orderBy('name')->get(),
+            'subclasses' => Subclass::where('school_id', $schoolId)->orderBy('subclass_name')->get(),
         ]);
     }
 
@@ -143,6 +146,11 @@ class StudentApplicants extends Controller
 
         $data = $request->validate([
             'class_id' => ['required', 'exists:class_availables,id'],
+            'subclass_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('subclasses', 'id')->where(fn ($query) => $query->where('school_id', $teacher->school_id)),
+            ],
         ]);
 
         $class = ClassAvailable::active()->where('id', $data['class_id'])->where('school_id', $teacher->school_id)->first();
@@ -162,7 +170,7 @@ class StudentApplicants extends Controller
 
         $password = Str::password(8, symbols: false);
 
-        DB::transaction(function () use ($applicant, $enrollment, $parent, $email, $password, $class, $teacher) {
+        DB::transaction(function () use ($applicant, $enrollment, $parent, $email, $password, $class, $teacher, $data) {
             $user = User::create([
                 'fname' => $enrollment->fname,
                 'lname' => $enrollment->lname,
@@ -180,6 +188,7 @@ class StudentApplicants extends Controller
                 'date_of_birth' => $enrollment->date_of_birth,
                 'gender' => $enrollment->gender,
                 'class_id' => $class->id,
+                'subclass_id' => $data['subclass_id'] ?? null,
                 'school_id' => $teacher->school_id,
                 'phone' => $enrollment->phone,
                 'street' => $enrollment->street,
