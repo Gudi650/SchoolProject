@@ -122,9 +122,11 @@
             </div>
 
             <div class="flex items-center gap-3">
+              @if (!empty($compose['canPost']))
               <a href="#" id="openCompose" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-md shadow hover:bg-indigo-700">
                 <i class="bi bi-plus-lg"></i> New Announcement
               </a>
+              @endif
             </div>
           </div>
 
@@ -153,25 +155,7 @@
                         <div class="text-xs text-gray-400 mt-3 flex items-center gap-3">
                           <span>{{ $announcement->created_at->format('M d, Y') }}</span>
                           <span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded">
-                            @switch($announcement->intended_audience)
-                              @case(0)
-                                All
-                                @break
-                              @case(2)
-                                All Students
-                                @break
-                              @case(3)
-                                All Teachers
-                                @break
-                              @case(4)
-                                By Subject
-                                @break
-                              @case(5)
-                                Custom Audience
-                                @break
-                              @default
-                                Unknown
-                            @endswitch
+                            {{ $announcementService->label($announcement) }}
                           </span>
                         </div>
                       </div>
@@ -185,25 +169,7 @@
                           data-note="{{ $announcement->important_note ?? '' }}"
                           data-date="{{ $announcement->created_at->format('M d, Y') }}" 
                           data-time="{{ $announcement->created_at->format('h:i A') }}" 
-                          data-audience="@switch($announcement->intended_audience)
-                              @case(0)
-                                All
-                                @break
-                              @case(2)
-                                All Students
-                                @break
-                              @case(3)
-                                All Teachers
-                                @break
-                              @case(4)
-                                By Subject
-                                @break
-                              @case(5)
-                                Custom Audience
-                                @break
-                              @default
-                                Unknown
-                            @endswitch" 
+                          data-audience="{{ $announcementService->label($announcement) }}" 
                           data-attachments="{{ $announcement->attachment_original_name ?? '' }}"
                           data-file-path="{{ $announcement->attachements ? asset('storage/' . $announcement->attachements) : '' }}">View</button>
                           @if($announcement->created_by == $teacherId)
@@ -211,9 +177,16 @@
                             data-id="{{ $announcement->id }}" 
                             data-title="{{ $announcement->title }}" 
                             data-body="{{ $announcement->content }}" 
-                            data-audience="{{ $announcement->intended_audience }}" 
+                            data-note="{{ $announcement->important_note ?? '' }}"
+                            data-audience="{{ $announcementService->typeFromAudience((int) $announcement->intended_audience) }}"
+                            data-assignment="{{ $compose['assignedSubjects']->first(fn ($row) => (int) $row->class_id === (int) $announcement->class_available_id && (int) $row->availablesubject_id === (int) $announcement->subject_id)?->id }}"
                             data-attachments="{{ $announcement->attachment_original_name ?? '' }}"
                             data-file-path="{{ $announcement->attachements ? asset('storage/' . $announcement->attachements) : '' }}">Edit</button>
+                          <form method="POST" action="{{ route('teacher.announcements.destroy', $announcement) }}" onsubmit="return confirm('Delete this announcement?')">
+                            @csrf
+                            @method('DELETE')
+                            <button class="px-2 py-1 text-sm border rounded text-red-600 hover:bg-red-50">Delete</button>
+                          </form>
                           @endif
                         </div>
                       </div>
@@ -378,44 +351,50 @@
                 </div>
 
                 <div>
+                  <label class="text-sm font-medium text-gray-700">Important Note</label>
+                  <textarea name="important_note" rows="2" placeholder="Optional note"
+                    class="w-full mt-2 border border-gray-200 p-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200 resize-y transition"></textarea>
+                </div>
+
+                <div>
                   <label class="text-sm font-medium text-gray-700">Audience</label>
                   <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    @if (!empty($compose['isHeadTeacher']))
                     <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-100 hover:shadow-sm cursor-pointer">
-                      <input type="checkbox" name="edit_audience_type[]" value="all_students" checked class="edit-aud-radio">
-                      <span class="text-sm">All Students</span>
+                      <input type="radio" name="edit_audience_type" value="all" class="edit-aud-radio">
+                      <span class="text-sm">Everyone</span>
                     </label>
                     <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-100 hover:shadow-sm cursor-pointer">
-                      <input type="checkbox" name="edit_audience_type[]" value="all_teachers" class="edit-aud-radio">
-                      <span class="text-sm">All Teachers</span>
+                      <input type="radio" name="edit_audience_type" value="all_students" class="edit-aud-radio">
+                      <span class="text-sm">Students</span>
                     </label>
                     <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-100 hover:shadow-sm cursor-pointer">
-                      <input type="checkbox" name="edit_audience_type[]" value="by_subject" class="edit-aud-radio">
+                      <input type="radio" name="edit_audience_type" value="all_teachers" class="edit-aud-radio">
+                      <span class="text-sm">Staff</span>
+                    </label>
+                    @endif
+                    @if (!empty($compose['classTeacherClass']))
+                    <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-100 hover:shadow-sm cursor-pointer">
+                      <input type="radio" name="edit_audience_type" value="by_class" class="edit-aud-radio">
+                      <span class="text-sm">{{ $compose['classTeacherClass']->name }}</span>
+                    </label>
+                    @endif
+                    @if (($compose['assignedSubjects'] ?? collect())->count() > 0)
+                    <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-100 hover:shadow-sm cursor-pointer">
+                      <input type="radio" name="edit_audience_type" value="by_subject" class="edit-aud-radio">
                       <span class="text-sm">By Subject</span>
                     </label>
+                    @endif
                   </div>
 
-                  <!-- By Subject -->
                   <div id="editBySubject" class="mt-3 hidden">
-                    <label class="text-sm font-medium text-gray-700">Select Subject</label>
-                    <select name="subject_id" class="w-full mt-2 border border-gray-200 px-3 py-2 rounded-lg">
-                      
-                      <option value="">-- Choose subject --</option>
-                      {{-- Example placeholder; replace with actual $subjects --}}
-                      {{-- check if the $subjects is available  --}}
-
-                      @if ($subjects->count() > 0)
-                        
-                        @foreach($subjects as $subject)
-                          <option value="{{ $subject->id }}">{{ $subject->subject_name }}</option>
-                        @endforeach
-                      @else
-                        <option value="">No subjects available</option>
-                      @endif
-
+                    <label class="text-sm font-medium text-gray-700">Select Class and Subject</label>
+                    <select name="assignment_id" class="w-full mt-2 border border-gray-200 px-3 py-2 rounded-lg">
+                      <option value="">-- Choose class and subject --</option>
+                      @foreach(($compose['assignedSubjects'] ?? collect()) as $assignment)
+                        <option value="{{ $assignment->id }}">{{ $assignment->classAvailable->name ?? 'Class' }} · {{ $assignment->availablesubject->subject_name ?? 'Subject' }}</option>
+                      @endforeach
                     </select>
-                    <div class="mt-2 flex items-center gap-3">
-                      <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="notify_teachers" class="h-4 w-4"> Notify teachers</label>
-                    </div>
                   </div>
                 </div>
 
@@ -452,12 +431,7 @@
                   </div>
                 </div>
 
-                <div class="flex items-center justify-between gap-3 pt-2">
-                  <div class="flex items-center gap-3">
-                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="pin" class="h-4 w-4"> Pin to top</label>
-                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="notify" checked class="h-4 w-4"> Send notification</label>
-                  </div>
-
+                <div class="flex items-center justify-end gap-3 pt-2">
                   <div class="flex items-center gap-2">
                     <button type="button" id="cancelEditBtn" class="px-4 py-2 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm hover:bg-red-100 hover:shadow-sm">Cancel</button>
                     <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg shadow-sm hover:bg-indigo-700">Update</button>
@@ -540,110 +514,49 @@
 
                 <div>
                   <label class="text-sm font-medium text-gray-700">Important Note</label>
-                  <textarea name="important_note" rows="2" required placeholder="Write your announcement important Note(N/B)..."
+                  <textarea name="important_note" rows="2" placeholder="Optional note..."
                     class="w-full mt-2 border border-gray-200 p-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200 resize-y transition"></textarea>
                 </div>
 
                 <div>
                   <label class="text-sm font-medium text-gray-700">Audience</label>
                   <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
-
+                    @if (!empty($compose['isHeadTeacher']))
                     <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-100 hover:shadow-sm cursor-pointer">
-                      <input type="checkbox" name="audience_type[]" value="all" class="aud-radio">
+                      <input type="radio" name="audience_type" value="all" class="aud-radio">
                       <span class="text-sm">Everyone</span>
                     </label>
-
                     <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-100 hover:shadow-sm cursor-pointer">
-                      <input type="checkbox" name="audience_type[]" value="all_students" checked class="aud-radio">
-                      <span class="text-sm">Only Students</span>
+                      <input type="radio" name="audience_type" value="all_students" class="aud-radio" checked>
+                      <span class="text-sm">Students</span>
                     </label>
-
                     <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-100 hover:shadow-sm cursor-pointer">
-                      <input type="checkbox" name="audience_type[]" value="all_teachers" class="aud-radio">
-                      <span class="text-sm">Only School Staff</span>
+                      <input type="radio" name="audience_type" value="all_teachers" class="aud-radio">
+                      <span class="text-sm">Staff</span>
                     </label>
-
-
-                    {{-- 
+                    @endif
+                    @if (!empty($compose['classTeacherClass']))
                     <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-100 hover:shadow-sm cursor-pointer">
-                      <input type="radio" name="audience_type" value="specific_students" class="aud-radio">
-                      <span class="text-sm">Specific Students</span>
-                    </label>  --}}
-
+                      <input type="radio" name="audience_type" value="by_class" class="aud-radio" @checked(empty($compose['isHeadTeacher']))>
+                      <span class="text-sm">{{ $compose['classTeacherClass']->name }}</span>
+                    </label>
+                    @endif
+                    @if (($compose['assignedSubjects'] ?? collect())->count() > 0)
                     <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-100 hover:shadow-sm cursor-pointer">
-                      <input type="checkbox" name="audience_type[]" value="by_subject" class="aud-radio">
+                      <input type="radio" name="audience_type" value="by_subject" class="aud-radio" @checked(empty($compose['isHeadTeacher']) && empty($compose['classTeacherClass']))>
                       <span class="text-sm">By Subject</span>
                     </label>
+                    @endif
                   </div>
 
-                  <!-- Specific Students -->
-                  <div id="specificStudents" class="mt-3 hidden">
-                    <label class="text-sm font-medium text-gray-700">Select Students</label>
-
-                    <!-- Class selector -->
-                    <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <select id="classSelect" name="class_id" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200">
-                        <option value="">All classes</option>
-                        <option value="7A">7A</option>
-                        <option value="7B">7B</option>
-                        <option value="8A">8A</option>
-                        <option value="8B">8B</option>
-                      </select>
-
-                      <!-- Search -->
-                      <div>
-                        <input id="studentSearch" type="search" placeholder="Search students..." autocomplete="off"
-                          class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200" />
-                      </div>
-                    </div>
-
-                    <!-- Checklist (replace entries with server data) -->
-                    <div id="studentList" class="mt-2 max-h-40 overflow-auto border border-gray-100 rounded-lg p-2 space-y-1">
-
-                      <label class="flex items-center gap-2 p-2 rounded hover:bg-gray-50" data-class="7A">
-                        <input type="checkbox" name="students[]" value="1" class="h-4 w-4">
-                        <span class="text-sm">John Doe (7A)</span>
-                      </label>
-
-                      <label class="flex items-center gap-2 p-2 rounded hover:bg-gray-50" data-class="8B">
-                        <input type="checkbox" name="students[]" value="2" class="h-4 w-4">
-                        <span class="text-sm">Jane Smith (8B)</span>
-                      </label>
-
-                      <label class="flex items-center gap-2 p-2 rounded hover:bg-gray-50" data-class="7A">
-                        <input type="checkbox" name="students[]" value="3" class="h-4 w-4">
-                        <span class="text-sm">Ali Khan (7A)</span>
-                      </label>
-                      
-                      <!-- Add more items or render via Blade loop when wiring backend -->
-                    </div>
-
-                    <p class="text-xs text-gray-400 mt-1">Tip: Select a class to narrow results, or type to search and check desired students.</p>
-                  </div>
-
-                  <!-- By Subject -->
                   <div id="bySubject" class="mt-3 hidden">
-                    <label class="text-sm font-medium text-gray-700">Select Subject</label>
-                    <select name="subject_id[]" class="w-full mt-2 border border-gray-200 px-3 py-2 rounded-lg">
-                      <option value="">-- Choose subject --</option>
-                      {{-- Example placeholder; replace with actual $subjects --}}
-
-                      {{-- check if the $subjects is available  --}}
-
-                      @if ($subjects->count() > 0)
-                        
-                        @foreach($subjects as $subject)
-                          <option value="{{ $subject->id }}">{{ $subject->subject_name }}</option>
-                        @endforeach
-                      @else
-                        <option value="">No subjects available</option>
-                      @endif
-
-                      
+                    <label class="text-sm font-medium text-gray-700">Select Class and Subject</label>
+                    <select name="assignment_id" class="w-full mt-2 border border-gray-200 px-3 py-2 rounded-lg">
+                      <option value="">-- Choose class and subject --</option>
+                      @foreach(($compose['assignedSubjects'] ?? collect()) as $assignment)
+                        <option value="{{ $assignment->id }}">{{ $assignment->classAvailable->name ?? 'Class' }} · {{ $assignment->availablesubject->subject_name ?? 'Subject' }}</option>
+                      @endforeach
                     </select>
-                    <div class="mt-2 flex items-center gap-3">
-                      <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="notify_teachers" class="h-4 w-4"> Notify teachers</label>
-                    </div>
                   </div>
                 </div>
 
@@ -668,12 +581,7 @@
                   </div>
                 </div>
 
-                <div class="flex items-center justify-between gap-3 pt-2">
-                  <div class="flex items-center gap-3">
-                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="pin" class="h-4 w-4"> Pin to top</label>
-                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="notify" checked class="h-4 w-4"> Send notification</label>
-                  </div>
-
+                <div class="flex items-center justify-end gap-3 pt-2">
                   <div class="flex items-center gap-2">
                     <button type="button" id="cancelBtn" class="px-4 py-2 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm hover:bg-red-100 hover:shadow-sm">Cancel</button>
                     <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg shadow-sm">Publish</button>
@@ -915,7 +823,7 @@
     }
 
     // Edit modal open/close
-    function showEditModal(id, title, body, audience, attachments, filePath){
+    function showEditModal(id, title, body, note, audience, assignment, attachments, filePath){
 
       // Set the announcement ID in hidden input field
       // This will be sent with the form to identify which announcement to update
@@ -926,6 +834,11 @@
       
       // Fill the message textarea with the announcement content
       document.getElementById('editAnnForm').querySelector('textarea[name="body"]').value = body || '';
+      document.getElementById('editAnnForm').querySelector('textarea[name="important_note"]').value = note || '';
+      document.querySelectorAll('.edit-aud-radio').forEach(r => { r.checked = r.value === audience; });
+      const editAssignment = document.getElementById('editAnnForm').querySelector('select[name="assignment_id"]');
+      if (editAssignment) editAssignment.value = assignment || '';
+      updateEditAudience();
       
       // Display the attachment filename (or "No attachment" if none exists)
       displayAttachment(editModal.querySelector('#editAttachmentPreview'), attachments);
@@ -979,11 +892,13 @@
         const id = btn.getAttribute('data-id');
         const title = btn.getAttribute('data-title');
         const body = btn.getAttribute('data-body');
+        const note = btn.getAttribute('data-note');
         const audience = btn.getAttribute('data-audience');
+        const assignment = btn.getAttribute('data-assignment');
         const attachments = btn.getAttribute('data-attachments');
         const filePath = btn.getAttribute('data-file-path'); // Get file path for preview
         // Pass data to the modal (including file path)
-        showEditModal(id, title, body, audience, attachments, filePath);
+        showEditModal(id, title, body, note, audience, assignment, attachments, filePath);
       });
     });
     if (closeEditBtn) closeEditBtn.addEventListener('click', hideEditModal);
@@ -1214,6 +1129,15 @@
         }
       });
     }
+
+    document.getElementById('search')?.addEventListener('input', e => {
+      const q = e.target.value.toLowerCase();
+      document.querySelectorAll('#annList .card').forEach(card => {
+        const title = card.querySelector('h3')?.textContent.toLowerCase() || '';
+        const body = card.querySelector('p')?.textContent.toLowerCase() || '';
+        card.style.display = title.includes(q) || body.includes(q) ? '' : 'none';
+      });
+    });
 
     // Audience toggles (compose)
     function updateAudience(){

@@ -134,6 +134,10 @@
             <i data-lucide="home" class="w-4 h-4"></i><span class="label-text">Dashboard</span>
           </a>
 
+          <a href="{{ route('staff.announcements') }}" @class(['flex items-center gap-3 rounded-lg px-3 py-2.5', 'bg-brand-50 font-medium text-brand-700' => Route::is('staff.announcements'), 'text-slate-600 hover:bg-slate-100' => !Route::is('staff.announcements')])>
+            <i data-lucide="megaphone" class="w-4 h-4"></i><span class="label-text">Announcements</span>
+          </a>
+
           <a href="{{ route('library.catalog') }}" @class(['flex items-center gap-3 rounded-lg px-3 py-2.5', 'bg-brand-50 font-medium text-brand-700' => Route::is('library.catalog'), 'text-slate-600 hover:bg-slate-100' => !Route::is('library.catalog')])>
             <i data-lucide="book-open" class="w-4 h-4"></i><span class="label-text">Catalog</span>
           </a>

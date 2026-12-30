@@ -108,6 +108,14 @@ Route::middleware('auth')->group(function () {
     [AnnouncementController::class, 'updateAnnouncement']  
     )->name('teacher.updateannouncement');
 
+    Route::delete('/teacher-announcements/{announcement}',
+    [AnnouncementController::class, 'deleteAnnouncement']
+    )->name('teacher.announcements.destroy');
+
+    Route::get('/staff-announcements',
+    [AnnouncementController::class, 'viewStaffAnnouncements']
+    )->name('staff.announcements');
+
 
 
 

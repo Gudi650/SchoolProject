@@ -166,12 +166,13 @@
 
                     </div>
 
-                    <!-- Online classes link -->
-                    <a href="./online_classes.html"
-                        class="flex items-center gap-3 p-2 rounded-md {{ request()->is('online_classes*') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">
-                        <i class="bi bi-camera-video"></i>
-                        Online Classes
-                    </a>
+                    <!-- Online classes link 
+                        <a href="./online_classes.html"
+                            class="flex items-center gap-3 p-2 rounded-md {{ request()->is('online_classes*') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">
+                            <i class="bi bi-camera-video"></i>
+                            Online Classes
+                        </a>
+                    -->
 
                     <a href="{{ route('teacher.assignments') }}"
                         class="flex items-center gap-3 p-2 rounded-md {{ request()->routeIs('teacher.assignments') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">

@@ -24,14 +24,7 @@
           <section id="announcements" class="space-y-4">
             @forelse ($announcements as $announcement)
               @php
-                $audience = match((int) $announcement->intended_audience) {
-                  0 => 'All',
-                  2 => 'Students',
-                  3 => 'Staff',
-                  4 => 'Subject',
-                  5 => 'Custom',
-                  default => 'General',
-                };
+                $audience = $announcementService->label($announcement);
                 $hasExtra = $announcement->important_note || $announcement->attachements;
               @endphp
               <article class="card bg-white p-5 rounded-lg shadow-sm border border-gray-100">

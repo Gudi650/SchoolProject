@@ -22,12 +22,14 @@ class StudentController extends Controller
             return view('StudentPanel.announcements', [
                 'student' => null,
                 'announcements' => null,
+                'announcementService' => $this->announcements,
             ]);
         }
 
         return view('StudentPanel.announcements', [
             'student' => $student,
             'announcements' => $this->announcements->forStudent($student),
+            'announcementService' => $this->announcements,
         ]);
     }
 }

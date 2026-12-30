@@ -49,6 +49,7 @@
           @php
             $links = [
               ['hostel.dashboard', 'home', 'Dashboard'],
+              ['staff.announcements', 'megaphone', 'Announcements'],
               ['hostel.buildings', 'building-2', 'Buildings'],
               ['hostel.rooms', 'bed-double', 'Rooms'],
               ['hostel.allocations', 'user-plus', 'Allocations'],
