@@ -13,9 +13,14 @@ class Teacherprofile extends Controller
 
     public function showProfile()
     {
+        $teacher = $this->teacherContext->loggedInTeacher();
+
         return view('TeacherPanel.profile', [
-            'teacher' => $this->teacherContext->loggedInTeacher(),
+            'teacher' => $teacher,
             'user' => auth()->user(),
+            'assignedSubjects' => $this->teacherContext->assignedSubjectsFor($teacher),
+            'classTeacherClass' => $this->teacherContext->classTeacherClass($teacher)['className'] ?? null,
+            'roles' => $teacher?->assignedroles()->with('teacherRole')->get() ?? collect(),
         ]);
     }
 

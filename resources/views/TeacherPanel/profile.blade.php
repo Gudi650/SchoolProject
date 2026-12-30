@@ -331,15 +331,23 @@
             <p class="text-sm text-gray-500">Assignments are managed by the school administrator. You can view your assigned classes and subjects below.</p>
           </div>
 
-          <div id="assignList" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- Hardcoded demo assignments -->
-            <div class="bg-gray-50 p-4 rounded border">
-              <div class="text-sm font-medium">Class 3</div>
-              <div class="mt-2"><span class="inline-block bg-indigo-50 text-indigo-700 text-xs px-2 py-1 rounded mr-2">Physics</span><span class="inline-block bg-indigo-50 text-indigo-700 text-xs px-2 py-1 rounded mr-2">Mathematics</span></div>
+          <div class="space-y-3">
+            <div class="flex flex-wrap gap-2">
+              @forelse(($roles ?? collect()) as $role)
+                <span class="inline-block bg-indigo-50 text-indigo-700 text-xs px-2 py-1 rounded">{{ $role->teacherRole->name ?? 'Role' }}</span>
+              @empty
+                <span class="text-sm text-gray-400">No roles assigned</span>
+              @endforelse
             </div>
-            <div class="bg-gray-50 p-4 rounded border">
-              <div class="text-sm font-medium">Class 5</div>
-              <div class="mt-2"><span class="inline-block bg-indigo-50 text-indigo-700 text-xs px-2 py-1 rounded mr-2">Biology</span></div>
+            @if(!empty($classTeacherClass))
+              <p class="text-sm text-gray-700">Class teacher of {{ $classTeacherClass }}</p>
+            @endif
+            <div class="flex flex-wrap gap-2">
+              @forelse(($assignedSubjects ?? collect()) as $assigned)
+                <span class="inline-block bg-indigo-50 text-indigo-700 text-xs px-2 py-1 rounded">{{ $assigned->classAvailable->name ?? 'Class' }} • {{ $assigned->availablesubject->subject_name ?? 'Subject' }}</span>
+              @empty
+                <span class="text-sm text-gray-400">No subjects assigned</span>
+              @endforelse
             </div>
           </div>
         </section>

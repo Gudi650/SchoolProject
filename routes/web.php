@@ -295,6 +295,7 @@ Route::get('/teacher-studentenrollment-analytics', [StudentApplicants::class, 'V
 
     //handle submitted assigned roles form
     Route::post('/teacher-assignroles', [TeacherRoleController::class, 'assignTeacherRoles'])->name('teacher.assignroles.submit');
+    Route::delete('/teacher-assignroles/{id}', [TeacherRoleController::class, 'removeTeacherRole'])->name('teacher.assignroles.remove');
 
     ////////////////////////////////////////////////////////////// end of teacher role assignment routes
 
@@ -308,6 +309,7 @@ Route::get('/teacher-studentenrollment-analytics', [StudentApplicants::class, 'V
 
     //assign subject to teachers route to handle form submission
     Route::post('/teacher-assignsubjects', [AssignedSubjectController::class, 'assignSubjectToTeacher'])->name('teacher.assignsubjects.submit');
+    Route::delete('/teacher-assignsubjects/{id}', [AssignedSubjectController::class, 'removeAssignedSubject'])->name('teacher.assignsubjects.remove');
 
 
 /////////////////////////////////////////////////////////////
@@ -317,6 +319,7 @@ Route::get('/teacher-studentenrollment-analytics', [StudentApplicants::class, 'V
 
     //assign classes route to handle form submission
     Route::post('/teacher-assignclasses', [AssignClasses::class, 'assignClasses'])->name('teacher.assignclasses.submit');
+    Route::post('/teacher-assignclasses/{classId}/unassign', [AssignClasses::class, 'unassignClass'])->name('teacher.assignclasses.unassign');
 
 
 

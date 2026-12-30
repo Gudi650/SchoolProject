@@ -65,7 +65,7 @@ class TeacherContextService
             return collect();
         }
 
-        return AssignedSubject::with('classAvailable')
+        return AssignedSubject::with(['classAvailable', 'availablesubject'])
             ->where('school_id', $teacher->school_id)
             ->where('teacher_id', $teacher->id)
             ->get();
@@ -122,6 +122,23 @@ class TeacherContextService
         }
 
         return $teacher->assignedroles()->whereRelation('teacherRole', 'name', 'Class Teacher')->exists();
+    }
+
+    public function isHeadTeacher(?Teacher $teacher = null): bool
+    {
+        $teacher ??= $this->loggedInTeacher();
+
+        return $teacher
+            ? $teacher->assignedroles()->whereRelation('teacherRole', 'name', 'Head Teacher')->exists()
+            : false;
+    }
+
+    public function requireHeadTeacher(): Teacher
+    {
+        $teacher = $this->requireTeacher();
+        abort_unless($this->isHeadTeacher($teacher), 403);
+
+        return $teacher;
     }
 
     public function classTeacherClass(?Teacher $teacher): array

@@ -264,6 +264,7 @@
                         </ul>
                     </div>
 
+                    @if(app(\App\Services\TeacherContextService::class)->isHeadTeacher())
                     <div class="relative">
                         <button id="assignToggle"
                             aria-expanded="{{ request()->routeIs('teacher.assignroles', 'teacher.assignsubjects', 'teacher.assignclasses') ? 'true' : 'false' }}"
@@ -311,6 +312,7 @@
 
                         </ul>
                     </div>
+                    @endif
 
                     <!--student enrollment dropdown-->
                     <div class="relative">

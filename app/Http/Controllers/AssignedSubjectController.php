@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\AssignedSubject;
+use App\Models\ClassAvailable;
+use App\Models\Teacher;
+use App\Models\availablesubject;
 use App\Services\TeacherContextService;
 use Illuminate\Http\Request;
 
@@ -14,9 +17,7 @@ class AssignedSubjectController extends Controller
 
     public function showAssignedSubjects()
     {
-        $teacher = $this->teacherContext->loggedInTeacher();
-        abort_if(!$teacher, 403);
-
+        $teacher = $this->teacherContext->requireHeadTeacher();
         $schoolId = $teacher->school_id;
 
         return view('TeacherPanel.assignsubjects', [
@@ -31,15 +32,39 @@ class AssignedSubjectController extends Controller
 
     public function assignSubjectToTeacher(Request $request)
     {
-        $validated = $request->validate([
-            'class_id' => 'required|exists:class_availables,id',
-            'availablesubject_id' => 'required|exists:availablesubjects,id',
-            'teacher_id' => 'required|exists:teachers,id',
-            'school_id' => 'required|exists:schools,id',
+        $head = $this->teacherContext->requireHeadTeacher();
+        $data = $request->validate([
+            'class_id' => ['required', 'exists:class_availables,id'],
+            'availablesubject_id' => ['required', 'exists:availablesubjects,id'],
+            'teacher_id' => ['required', 'exists:teachers,id'],
         ]);
 
-        AssignedSubject::create($validated);
+        abort_unless(Teacher::where('id', $data['teacher_id'])->where('school_id', $head->school_id)->exists(), 403);
+        abort_unless(ClassAvailable::where('id', $data['class_id'])->where('school_id', $head->school_id)->exists(), 403);
+        abort_unless(availablesubject::where('id', $data['availablesubject_id'])->where('school_id', $head->school_id)->exists(), 403);
 
-        return redirect()->back()->with('success', 'Subject assigned to teacher successfully.');
+        $exists = AssignedSubject::where('school_id', $head->school_id)
+            ->where('teacher_id', $data['teacher_id'])
+            ->where('class_id', $data['class_id'])
+            ->where('availablesubject_id', $data['availablesubject_id'])
+            ->exists();
+
+        if ($exists) {
+            return back()->with('error', 'That class and subject are already assigned to this teacher.');
+        }
+
+        AssignedSubject::create($data + ['school_id' => $head->school_id]);
+
+        return back()->with('success', 'Subject assigned.');
+    }
+
+    public function removeAssignedSubject(int $id)
+    {
+        $head = $this->teacherContext->requireHeadTeacher();
+        $assigned = AssignedSubject::where('id', $id)->where('school_id', $head->school_id)->first();
+        abort_if(!$assigned, 403);
+        $assigned->delete();
+
+        return back()->with('success', 'Subject assignment removed.');
     }
 }
