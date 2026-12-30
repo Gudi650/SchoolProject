@@ -8,6 +8,7 @@ use App\Models\Teacher;
 use App\Models\TeacherRole;
 use App\Services\TeacherContextService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AssignClasses extends Controller
 {
@@ -33,6 +34,61 @@ class AssignClasses extends Controller
         ]);
     }
 
+    public function manageClasses()
+    {
+        $head = $this->teacherContext->requireHeadTeacher();
+        $classes = ClassAvailable::where('school_id', $head->school_id)->orderBy('name')->get();
+
+        return view('TeacherPanel.manageclasses', [
+            'classes' => $classes->where('is_active', true),
+            'archivedClasses' => $classes->where('is_active', false),
+        ]);
+    }
+
+    public function storeClass(Request $request)
+    {
+        $head = $this->teacherContext->requireHeadTeacher();
+        $data = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('class_availables', 'name')->where(fn ($query) => $query->where('school_id', $head->school_id)),
+            ],
+        ]);
+
+        ClassAvailable::create([
+            'name' => $data['name'],
+            'school_id' => $head->school_id,
+        ]);
+
+        return back()->with('success', 'Class added.');
+    }
+
+    public function archiveClass(int $classId)
+    {
+        $head = $this->teacherContext->requireHeadTeacher();
+        $class = ClassAvailable::where('id', $classId)
+            ->where('school_id', $head->school_id)
+            ->where('is_active', true)
+            ->firstOrFail();
+        $class->update(['is_active' => false]);
+
+        return back()->with('success', 'Class archived. Its records have been preserved.');
+    }
+
+    public function restoreClass(int $classId)
+    {
+        $head = $this->teacherContext->requireHeadTeacher();
+        $class = ClassAvailable::where('id', $classId)
+            ->where('school_id', $head->school_id)
+            ->where('is_active', false)
+            ->firstOrFail();
+        $class->update(['is_active' => true]);
+
+        return back()->with('success', 'Class restored.');
+    }
+
     public function assignClasses(Request $request)
     {
         $head = $this->teacherContext->requireHeadTeacher();
@@ -41,7 +97,7 @@ class AssignClasses extends Controller
             'teacher_id' => ['required', 'exists:teachers,id'],
         ]);
 
-        abort_unless(ClassAvailable::where('id', $data['class-available_id'])->where('school_id', $head->school_id)->exists(), 403);
+        abort_unless(ClassAvailable::active()->where('id', $data['class-available_id'])->where('school_id', $head->school_id)->exists(), 403);
         abort_unless(Teacher::where('id', $data['teacher_id'])->where('school_id', $head->school_id)->exists(), 403);
 
         $roleId = TeacherRole::where('name', 'Class Teacher')->value('id');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ClassAvailable;
 use App\Services\ExamService;
 use App\Services\TeacherContextService;
 use Illuminate\Http\Request;
@@ -35,6 +36,14 @@ class ExamController extends Controller
             'class_ids' => 'required|array|min:1',
             'class_ids.*' => 'exists:class_availables,id',
         ]);
+
+        abort_unless(
+            ClassAvailable::active()
+                ->where('school_id', $teacher->school_id)
+                ->whereIn('id', $data['class_ids'])
+                ->count() === count(array_unique($data['class_ids'])),
+            403
+        );
 
         $this->exams->create($teacher, $data);
 

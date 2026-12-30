@@ -44,7 +44,7 @@ class TeacherContextService
         $schoolId ??= $this->schoolId();
 
         return $schoolId
-            ? ClassAvailable::where('school_id', $schoolId)->orderBy('name')->get()
+            ? ClassAvailable::active()->where('school_id', $schoolId)->orderBy('name')->get()
             : collect();
     }
 

@@ -7,6 +7,7 @@ use App\Models\ParentData;
 use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class ParentregistrationController extends Controller
 {
@@ -21,7 +22,7 @@ class ParentregistrationController extends Controller
     {
 
         //get the classes where the school id is equal to the session school id
-        $classes = ClassAvailable::where('school_id', session('school_id'))->get();
+        $classes = ClassAvailable::active()->where('school_id', session('school_id'))->get();
 
         
         //pass the data to the view as well
@@ -87,7 +88,13 @@ class ParentregistrationController extends Controller
             'email' => 'nullable|email|unique:students,email',
             'date_of_birth' => 'required|date',
             'gender' => 'required|string|in:male,female',
-            'class_id' => 'required|integer|exists:class_availables,id',
+            'class_id' => [
+                'required',
+                'integer',
+                Rule::exists('class_availables', 'id')->where(fn ($query) => $query
+                    ->where('school_id', session('school_id'))
+                    ->where('is_active', true)),
+            ],
             'street' => 'nullable|string|max:255',
             'ward' => 'nullable|string|max:255',
             'city' => 'nullable|string|max:255',

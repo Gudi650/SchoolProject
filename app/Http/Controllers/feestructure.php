@@ -69,7 +69,7 @@ class feestructure extends Controller
             }
             $components += count($sample->dynamic_attributes['all_components'] ?? []);
         }
-        $schoolClasses = ClassAvailable::where('school_id', $schoolId)->orderBy('name')->get();
+        $schoolClasses = ClassAvailable::active()->where('school_id', $schoolId)->orderBy('name')->get();
         $stats = [
             'classes' => $schoolClasses->count(),
             'components' => $components,
@@ -254,7 +254,7 @@ class feestructure extends Controller
         $school = $teacher->schools;
 
         //get the classes of the school
-        $classes = $school->classAvailables;
+        $classes = $school->classAvailables()->active()->get();
 
 
         return [

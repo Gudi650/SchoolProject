@@ -223,7 +223,7 @@ class FeeOptionsController extends Controller
         $school = $teacher->schools;
 
         //get the classes of the school
-        $classes = $school->classAvailables;
+        $classes = $school->classAvailables()->active()->get();
 
 
         return [

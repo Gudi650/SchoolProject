@@ -40,7 +40,7 @@ class AssignedSubjectController extends Controller
         ]);
 
         abort_unless(Teacher::where('id', $data['teacher_id'])->where('school_id', $head->school_id)->exists(), 403);
-        abort_unless(ClassAvailable::where('id', $data['class_id'])->where('school_id', $head->school_id)->exists(), 403);
+        abort_unless(ClassAvailable::active()->where('id', $data['class_id'])->where('school_id', $head->school_id)->exists(), 403);
         abort_unless(availablesubject::where('id', $data['availablesubject_id'])->where('school_id', $head->school_id)->exists(), 403);
 
         $exists = AssignedSubject::where('school_id', $head->school_id)

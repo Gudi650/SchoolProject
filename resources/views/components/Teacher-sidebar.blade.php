@@ -258,8 +258,8 @@
                     @if(app(\App\Services\TeacherContextService::class)->isHeadTeacher())
                     <div class="relative">
                         <button id="assignToggle"
-                            aria-expanded="{{ request()->routeIs('teacher.assignroles', 'teacher.assignsubjects', 'teacher.assignclasses') ? 'true' : 'false' }}"
-                            class="w-full flex items-center justify-between gap-3 p-2 rounded-md {{ request()->routeIs('teacher.assignroles', 'teacher.assignsubjects', 'teacher.assignclasses') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">
+                            aria-expanded="{{ request()->routeIs('teacher.assignroles', 'teacher.assignsubjects', 'teacher.assignclasses', 'teacher.manageclasses') ? 'true' : 'false' }}"
+                            class="w-full flex items-center justify-between gap-3 p-2 rounded-md {{ request()->routeIs('teacher.assignroles', 'teacher.assignsubjects', 'teacher.assignclasses', 'teacher.manageclasses') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">
                             <span class="flex items-center gap-3">
                                 <i class="bi bi-people-fill"></i>
                                 Assign
@@ -269,7 +269,7 @@
                         </button>
 
                         <ul id="assignMenu"
-                            class="{{ request()->routeIs('teacher.assignroles', 'teacher.assignsubjects', 'teacher.assignclasses') ? 'mt-1 space-y-1' : 'hidden mt-1 space-y-1' }}">
+                            class="{{ request()->routeIs('teacher.assignroles', 'teacher.assignsubjects', 'teacher.assignclasses', 'teacher.manageclasses') ? 'mt-1 space-y-1' : 'hidden mt-1 space-y-1' }}">
 
                             <li>
                                 <a href="{{ route('teacher.assignroles') }}"
@@ -297,6 +297,16 @@
                                     <span class="pl-6 flex items-center gap-3 w-full">
                                         <i class="bi bi-journal-bookmark text-lg"></i>
                                         <span>Assign Classes</span>
+                                    </span>
+                                </a>
+                            </li>
+
+                            <li>
+                                <a href="{{ route('teacher.manageclasses') }}"
+                                    class="group block w-full p-2 pl-0 rounded-md {{ request()->routeIs('teacher.manageclasses') ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50' }}">
+                                    <span class="pl-6 flex items-center gap-3 w-full">
+                                        <i class="bi bi-collection text-lg"></i>
+                                        <span>Manage Classes</span>
                                     </span>
                                 </a>
                             </li>

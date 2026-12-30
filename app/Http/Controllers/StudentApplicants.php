@@ -32,7 +32,7 @@ class StudentApplicants extends Controller
             'passedapplicants' => $this->applicantsByStatus($schoolId, 'passed'),
             'admittedapplicants' => $this->applicantsByStatus($schoolId, 'admitted'),
             'rejectedapplicants' => $this->applicantsByStatus($schoolId, ['rejected', 'failed']),
-            'classes' => ClassAvailable::where('school_id', $schoolId)->orderBy('name')->get(),
+            'classes' => ClassAvailable::active()->where('school_id', $schoolId)->orderBy('name')->get(),
         ]);
     }
 
@@ -57,7 +57,7 @@ class StudentApplicants extends Controller
         $teacher = $this->teacherContext->requireTeacher();
         $setting = EnrollmentSetting::forSchool($teacher->school_id);
         $fee = (float) (SchoolAdmissionFee::where('school_id', $teacher->school_id)->value('amount') ?? 0);
-        $classes = ClassAvailable::where('school_id', $teacher->school_id)->withCount('students')->orderBy('name')->get();
+        $classes = ClassAvailable::active()->where('school_id', $teacher->school_id)->withCount('students')->orderBy('name')->get();
 
         return view('TeacherPanel.studentenrollment.enrollmentSettings', compact('setting', 'fee', 'classes'));
     }
@@ -145,7 +145,7 @@ class StudentApplicants extends Controller
             'class_id' => ['required', 'exists:class_availables,id'],
         ]);
 
-        $class = ClassAvailable::where('id', $data['class_id'])->where('school_id', $teacher->school_id)->first();
+        $class = ClassAvailable::active()->where('id', $data['class_id'])->where('school_id', $teacher->school_id)->first();
         abort_if(!$class, 403);
 
         if ($class->capacity && Student::where('class_id', $class->id)->count() >= $class->capacity) {

@@ -326,6 +326,10 @@ Route::get('/teacher-studentenrollment-analytics', [StudentApplicants::class, 'V
     //assign classes route to handle form submission
     Route::post('/teacher-assignclasses', [AssignClasses::class, 'assignClasses'])->name('teacher.assignclasses.submit');
     Route::post('/teacher-assignclasses/{classId}/unassign', [AssignClasses::class, 'unassignClass'])->name('teacher.assignclasses.unassign');
+    Route::get('/teacher-manage-classes', [AssignClasses::class, 'manageClasses'])->name('teacher.manageclasses');
+    Route::post('/teacher-manage-classes', [AssignClasses::class, 'storeClass'])->name('teacher.manageclasses.store');
+    Route::patch('/teacher-manage-classes/{classId}/archive', [AssignClasses::class, 'archiveClass'])->name('teacher.manageclasses.archive');
+    Route::patch('/teacher-manage-classes/{classId}/restore', [AssignClasses::class, 'restoreClass'])->name('teacher.manageclasses.restore');
 
 
 

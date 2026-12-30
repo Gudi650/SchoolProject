@@ -215,7 +215,7 @@ class StudentEnrollment extends Component
     public function render()
     {
         $this->classes = $this->school_id
-            ? ClassAvailable::where('school_id', $this->school_id)->orderBy('name')->get()
+            ? ClassAvailable::active()->where('school_id', $this->school_id)->orderBy('name')->get()
             : collect();
         $this->academicYear = $this->school_id
             ? EnrollmentSetting::forSchool($this->school_id)->academic_year
@@ -332,7 +332,7 @@ class StudentEnrollment extends Component
 
             $this->validate([
             'grade_applied_for' => ['required', 'exists:class_availables,id', function ($attr, $value, $fail) {
-                $ok = ClassAvailable::where('id', $value)->where('school_id', $this->school_id)->exists();
+                $ok = ClassAvailable::active()->where('id', $value)->where('school_id', $this->school_id)->exists();
                 if (!$ok) {
                     $fail('Select a class from the chosen school.');
                 }
