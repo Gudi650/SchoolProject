@@ -227,8 +227,6 @@
                             <span class="flex items-center gap-3 relative">
                                 <i class="bi bi-wallet2"></i>
                                 Loans
-                                <!-- Notification Dot Example -->
-                                <span class="absolute -right-24 top-2 block w-2.5 h-2.5 rounded-full bg-red-500 border-2 border-white animate-pulse" title="New loan notification"></span>
                             </span>
                             <i class="bi bi-chevron-down text-sm transition-transform duration-200 {{ request()->routeIs('teacher.loans', 'teacher.loans.track') ? 'rotate-180' : '' }}"></i>
 
@@ -240,7 +238,7 @@
                                 <a href="{{ route('teacher.loans') }}"
                                     class="flex items-center gap-3 p-2 text-gray-600 hover:text-indigo-600 {{ request()->routeIs('teacher.loans') ? 'bg-indigo-50 text-indigo-600 rounded-md' : '' }}">
                                         <i data-lucide="list-plus" class="w-5 h-5"></i>
-                                    Dashboard
+                                    Applications
                                 </a>
                             </li>
 
@@ -249,14 +247,6 @@
                                     class="flex items-center gap-3 p-2 text-gray-600 hover:text-indigo-600 {{ request()->routeIs('teacher.loans.track') ? 'bg-indigo-50 text-indigo-600 rounded-md' : '' }}">
                                         <i data-lucide="badge-dollar-sign" class="w-5 h-5"></i>
                                     My Loans
-                                </a>
-                            </li>
-
-                            <li>
-                                <a href="{{ route('teacher.loans.proposals') }}"
-                                    class="flex items-center gap-3 p-2 text-gray-600 hover:text-indigo-600 {{ request()->routeIs('teacher.loans.proposals') ? 'bg-indigo-50 text-indigo-600 rounded-md' : '' }}">
-                                        <i data-lucide="file-text" class="w-5 h-5"></i>
-                                    Loan Applications
                                 </a>
                             </li>
 

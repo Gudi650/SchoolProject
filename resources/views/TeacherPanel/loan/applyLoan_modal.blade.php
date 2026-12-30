@@ -31,7 +31,7 @@
 
             <!--if not empty then display the loan types-->
             @foreach ($loanTypes as $loanType)
-                <option value="{{ $loanType->id }}">{{ $loanType->name }}</option>
+                <option value="{{ $loanType->id }}">{{ $loanType->name }} (max Tsh {{ number_format($loanType->max_amount, 0) }}, {{ $loanType->duration_months }} months)</option>
             @endforeach
 
         @else

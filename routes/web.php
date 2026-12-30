@@ -252,9 +252,7 @@ Route::get('/teacher-studentenrollment-analytics', [StudentApplicants::class, 'V
 
     Route::get('/teacher-loans-dashboard', [LoanApplicationController::class, 'show'])->name('teacher.loans');
 
-    Route::get('/teacher-loans-progress', function () {
-        return view('TeacherPanel.loan.trackloan');
-    })->name('teacher.loans.track');
+    Route::get('/teacher-loans-progress', [LoanApplicationController::class, 'track'])->name('teacher.loans.track');
 
     //route to view teacher loan proposals/progress page
     Route::get('/teacher-loans-proposals', [LoanApplicationController::class, 'proposals'])

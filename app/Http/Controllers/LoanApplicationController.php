@@ -47,9 +47,7 @@ class LoanApplicationController extends Controller
             ->latest()
             ->get();
 
-        return view('TeacherPanel.loan.loanproposals', [
-            'loanApplications' => $loanApplications,
-        ]);
+        return redirect()->route('teacher.loans');
     }
 
     //function to show the loan application necessecities in the model
@@ -62,10 +60,46 @@ class LoanApplicationController extends Controller
             return back()->with('error', 'School information is missing for this account.');
         }
 
-        $loanTypes = LoanType::where('school_id', $schoolId)->get() ?? 0;
+        $loanTypes = LoanType::where('school_id', $schoolId)->where('status', 'active')->get();
+        $loanApplications = LoanApplication::with('loanType')
+            ->where('user_id', $user->id)
+            ->where('school_id', $schoolId)
+            ->latest()
+            ->get();
+        $openLoan = $loanApplications->first(fn ($loan) => in_array($loan->status, ['pending', 'under_review', 'approved', 'disbursed', 'active'], true));
 
         return view('TeacherPanel.loan.dashboard', [
             'loanTypes' => $loanTypes,
+            'loanApplications' => $loanApplications,
+            'openLoan' => $openLoan,
+            'canApply' => !$openLoan && $loanTypes->isNotEmpty(),
+        ]);
+    }
+
+    public function track()
+    {
+        $user = Auth::user();
+        $schoolId = $this->teacherContext->resolveSchoolId($user);
+        abort_if(!$schoolId, 403);
+
+        $loans = LoanApplication::with('loanType')
+            ->where('user_id', $user->id)
+            ->where('school_id', $schoolId)
+            ->whereIn('status', ['disbursed', 'active', 'completed'])
+            ->latest('disbursed_at')
+            ->get();
+        $open = $loans->whereIn('status', ['disbursed', 'active']);
+        $next = $open->first();
+        $nextRow = $next ? collect($next->schedule())->first(fn ($row) => $row['status'] !== 'paid') : null;
+
+        return view('TeacherPanel.loan.trackloan', [
+            'loans' => $loans,
+            'outstanding' => $open->sum(fn ($loan) => $loan->remaining()),
+            'paid' => $loans->sum('total_paid'),
+            'activeCount' => $open->count(),
+            'nextAmount' => $nextRow['due'] ?? 0,
+            'nextDate' => $nextRow['date'] ?? null,
+            'installmentsLeft' => $next ? collect($next->schedule())->where('status', '!=', 'paid')->count() : 0,
         ]);
     }
 
@@ -101,12 +135,39 @@ class LoanApplicationController extends Controller
         // This prevents users from applying for loan types from other schools
         $loanType = LoanType::where('id', $validated['loan_type_id'])
             ->where('school_id', $schoolId)
-            ->firstOrFail();
+            ->where('status', 'active')
+            ->first();
+        if (!$loanType) {
+            return back()->with('error', 'Select an active loan type.')->withInput();
+        }
+
+        $openExists = LoanApplication::where('user_id', $user->id)
+            ->where('school_id', $schoolId)
+            ->whereIn('status', ['pending', 'under_review', 'approved', 'disbursed', 'active'])
+            ->exists();
+        if ($openExists) {
+            return back()->with('error', 'You already have an open loan.')->withInput();
+        }
+
+        $amount = (float) $validated['amount'];
+        $duration = (int) $validated['duration_months'];
+        if ($amount > (float) $loanType->max_amount) {
+            return back()->with('error', 'Amount exceeds the maximum for this loan type.')->withInput();
+        }
+        if ($duration > (int) $loanType->duration_months) {
+            return back()->with('error', 'Duration exceeds the maximum for this loan type.')->withInput();
+        }
+
+        $teacherz = $user->teachers()->first();
+        $basicSalary = $teacherz ? (float) $teacherz->payrollConfigurations()->value('base_salary') : 0;
+        $settings = LoanConfigurations::where('school_id', $schoolId)->first();
+        $multiplier = (float) ($settings->max_loan_multiplier ?? 3);
+        if ($basicSalary <= 0 || $amount > ($basicSalary * $multiplier)) {
+            return back()->with('error', 'Amount exceeds the allowed salary limit.')->withInput();
+        }
 
         // Extract loan type details
         $interestRate = (float) $loanType->interest_rate;
-        $amount = (float) $validated['amount'];
-        $duration = (int) $validated['duration_months'];
 
         //GENERATE UNIQUE LOAN REFERENCE
         //Format: LN-20260402-ABC123
@@ -126,13 +187,7 @@ class LoanApplicationController extends Controller
 
         // FETCH SCHOOL LOAN SETTINGS FOR PAYE CALCULATION
         // Settings contain the minimum interest rate (BOT rate) set by school
-        $settings = LoanConfigurations::where('school_id', $schoolId)->first();
-
         $minRate = $settings->min_interest_rate ?? 5.75; // Fallback to 5.75% if not set
-
-        //get user's salary for paye calculation
-        $teacherz = $user->teachers()->first();
-        $basicSalary = $teacherz ? $teacherz->payrollConfigurations()->value('base_salary') : 0;
 
         // DETERMINE IF PAYE (TAX BENEFIT) APPLIES
         // PAYE applies if either trigger condition is true:
