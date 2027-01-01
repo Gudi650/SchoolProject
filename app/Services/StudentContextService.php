@@ -3,15 +3,39 @@
 namespace App\Services;
 
 use App\Models\Student;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 class StudentContextService
 {
-    public function loggedInStudent(): ?Student
+    public function students(): Collection
     {
         $user = Auth::user();
 
-        return $user?->students ?? Student::where('user_id', Auth::id())->first();
+        return $user
+            ? $user->students()->orderBy('fname')->orderBy('lname')->get()
+            : collect();
+    }
+
+    public function loggedInStudent(): ?Student
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return null;
+        }
+
+        $students = $user->students();
+        $activeStudentId = session('active_student_id');
+        $student = $activeStudentId ? $students->find($activeStudentId) : null;
+
+        if (!$student) {
+            $student = $students->orderBy('id')->first();
+            if ($student) {
+                session(['active_student_id' => $student->id]);
+            }
+        }
+
+        return $student;
     }
 
     public function schoolId(?Student $student = null): ?int

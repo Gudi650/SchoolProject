@@ -6,6 +6,7 @@ use App\Models\ClassAvailable;
 use App\Models\ParentData;
 use App\Models\Student;
 use App\Models\Subclass;
+use App\Services\StudentContextService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -34,7 +35,7 @@ class ParentregistrationController extends Controller
     }
 
     //handling parent registration form submission
-    public function ParentRegistration(Request $request)
+    public function ParentRegistration(Request $request, StudentContextService $studentContext)
     {
 
         //validating the parent data
@@ -42,7 +43,7 @@ class ParentregistrationController extends Controller
             'fname' => 'required|string|max:255',
             'mname' => 'nullable|string|max:255',
             'lname' => 'required|string|max:255',
-            'email' => 'nullable|email|unique:parent_data,email',
+            'email' => 'nullable|email',
             'phone' => 'required|string',
             'rtnship' => 'required|string|in:mother,father,guardian,other',
             'street' => 'nullable|string|max:255',
@@ -51,22 +52,14 @@ class ParentregistrationController extends Controller
             'city' => 'nullable|string|max:255',
         ]);
 
-        //get the currently authenticated user
-        $user = Auth::user();
-
-        //get the student associated with the user
-        $student = Student::where('user_id', $user->id)->first();
+        $student = $studentContext->loggedInStudent();
 
         //check if student exists
         if($student){
 
-            //create or update parent record in the database
             ParentData::updateOrCreate(
-                ['student_id' => $student->id], // Assuming there's a student_id foreign key in the parents table
-
-                // Merge user_id into validated data
-                array_merge($validatedData, ['user_id' => $user->id]) 
-                
+                ['student_id' => $student->id],
+                $validatedData
             );
 
         }
@@ -117,13 +110,8 @@ class ParentregistrationController extends Controller
         //merge school_id to the validated data from a session
         $validatedData['school_id'] = session('school_id');
 
-        //create or update student record in the database
-
-        Student::updateOrCreate(
-            // Assuming there's a user_id foreign key in the students table
-            ['user_id' => $user->id], 
-            $validatedData
-        );
+        $student = Student::create($validatedData);
+        $request->session()->put('active_student_id', $student->id);
 
         // Handle student registration form submission
         return redirect()->route('showparentregistration')->with('success', 'Student registered successfully.');

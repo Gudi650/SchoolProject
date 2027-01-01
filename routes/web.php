@@ -31,6 +31,7 @@ use App\Http\Controllers\ParentregistrationController;
 use App\Http\Controllers\PayrollConfigurationsController;
 use App\Http\Controllers\PostExamResults;
 use App\Http\Controllers\Student;
+use App\Http\Controllers\StudentContextController;
 use App\Http\Controllers\StudentHealthController;
 use App\Http\Controllers\StudentApplicants;
 use App\Http\Controllers\StudentAttendanceReport;
@@ -63,6 +64,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/student-panel/read', [Student::class, 'showRead'])->name('student.read');
 
     Route::get('/student-panel/feespayment', [Student::class, 'showFees'])->name('student.feespayment');
+
+    Route::post('/student-panel/context', [StudentContextController::class, 'switch'])->name('student.context.switch');
 
 
 

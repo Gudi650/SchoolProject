@@ -13,9 +13,25 @@
     $navBase = 'flex items-center gap-3 p-2 rounded-md transition-colors duration-150';
     $navActive = 'bg-indigo-50 text-indigo-600';
     $navInactive = 'text-gray-600 hover:text-indigo-600 hover:bg-indigo-50';
+    $studentContext = app(\App\Services\StudentContextService::class);
+    $children = $studentContext->students();
+    $activeStudent = $studentContext->loggedInStudent();
   @endphp
   <aside id="sidebar" class="hidden md:block fixed left-0 top-0 h-screen w-64 bg-white border-r border-gray-200 p-4">
       <h1 class="text-indigo-600 text-xl font-semibold mb-2">Student Portal</h1>
+      @if ($children->count() > 1)
+        <form action="{{ route('student.context.switch') }}" method="POST" class="mb-4">
+          @csrf
+          <label for="active-student" class="block text-xs text-gray-500 mb-1">Viewing child</label>
+          <select id="active-student" name="student_id" onchange="this.form.submit()" class="w-full rounded-md border-gray-300 text-sm">
+            @foreach ($children as $child)
+              <option value="{{ $child->id }}" @selected($activeStudent?->id === $child->id)>
+                {{ $child->fname }} {{ $child->lname }}
+              </option>
+            @endforeach
+          </select>
+        </form>
+      @endif
       <div class="w-full border-b border-gray-200 mb-4"></div>
       <nav class="space-y-2">
 

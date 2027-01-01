@@ -52,7 +52,7 @@ class User extends Authenticatable
     //linking to the student model
     public function students()
     {
-        return $this->hasOne(Student::class);
+        return $this->hasMany(Student::class);
     }
 
     //linking to the teacher model
