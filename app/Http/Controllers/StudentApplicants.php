@@ -156,35 +156,54 @@ class StudentApplicants extends Controller
         $class = ClassAvailable::active()->where('id', $data['class_id'])->where('school_id', $teacher->school_id)->first();
         abort_if(!$class, 403);
 
-        if ($class->capacity && Student::where('class_id', $class->id)->count() >= $class->capacity) {
-            return back()->with('error', $class->name.' is full.');
-        }
+        /*
+            if ($class->capacity && Student::where('class_id', $class->id)->count() >= $class->capacity) {
+                return back()->with('error', $class->name.' is full.');
+            }
+        */
 
         $enrollment = $applicant->studentEnrollment;
         $parent = $enrollment?->parentEnrollment;
-        $email = $enrollment?->email;
+        $email = $enrollment?->email ?? null;
+        $parentEmail = $parent?->email ?? null;
 
-        if (!$email || User::where('email', $email)->exists() || Student::where('email', $email)->exists()) {
-            return back()->with('error', 'Student email is missing or already used.');
+        if (!$parentEmail) {
+            return back()->with('error', 'Parent email is required to create the login.');
         }
 
-        $password = Str::password(8, symbols: false);
+        $parentAccount = User::whereRaw('email = ?', [$parentEmail])->first();
+        
+        $password = $parent->phone ? Str::random(10) : null;
+        
 
-        DB::transaction(function () use ($applicant, $enrollment, $parent, $email, $password, $class, $teacher, $data) {
-            $user = User::create([
-                'fname' => $enrollment->fname,
-                'lname' => $enrollment->lname,
-                'email' => $email,
-                'password' => $password,
-                'roles' => 'student',
-            ]);
+        DB::transaction(function () use ($applicant, $enrollment, $parent, $email, $parentEmail, $password, $parentAccount, $class, $teacher, $data) {
+
+            (!$parentAccount) ? $new_parentAccount = User::create([
+                'fname' => $parent->fname,
+                'lname' => $parent->lname,
+                'email' => $parentEmail,
+                'roles' => 'parent',
+                'password' => $password ? bcrypt($password) : null,
+            ]) : $user_id = $parentAccount?->id;
+
+            /*
+                Student::whereHas('parent_data', fn ($query) => $query->whereRaw('email = ?', [$parentEmail]))
+                    ->update(['user_id' => $parentAccount->id]);
+            */
+
+            //check which exists btn $new_parentAccount and $parent_id 
+            if (isset($new_parentAccount)) {
+                $user_id = $new_parentAccount->id;
+            }else {
+                $user_id = $parentAccount->id;
+            }
 
             $student = Student::create([
-                'user_id' => $user->id,
+                'user_id' => $user_id,
                 'fname' => $enrollment->fname,
                 'mname' => $enrollment->mname,
                 'lname' => $enrollment->lname,
-                'email' => $email,
+                'email' => $email ?? '',
                 'date_of_birth' => $enrollment->date_of_birth,
                 'gender' => $enrollment->gender,
                 'class_id' => $class->id,
@@ -196,13 +215,13 @@ class StudentApplicants extends Controller
                 'city' => $enrollment->city,
             ]);
 
-            if ($parent) {
+            if ($parent && !$parentAccount) {
                 ParentData::create([
                     'student_id' => $student->id,
                     'fname' => $parent->fname,
                     'mname' => $parent->mname,
                     'lname' => $parent->lname,
-                    'email' => $parent->email,
+                    'email' => $parentEmail,
                     'phone' => $parent->phone,
                     'rtnship' => in_array($parent->relationship, ['mother', 'father', 'guardian', 'other'], true) ? $parent->relationship : 'guardian',
                     'street' => $parent->street,
@@ -220,7 +239,11 @@ class StudentApplicants extends Controller
             ]);
         });
 
-        return back()->with('success', 'Admitted to '.$class->name.'. Login: '.$email.' / '.$password);
+        $loginMessage = $password
+            ? 'Parent account created. Login: '.$parentEmail.' / '.$password
+            : 'Parent login: '.$parentEmail.'. Use the existing password.';
+
+        return back()->with('success', 'Admitted to '.$class->name.'. '.$loginMessage);
     }
 
     public function GetApplicantsCounts()

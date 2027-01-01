@@ -23,7 +23,7 @@ class AuthController extends Controller
             return redirect()->route('teacher.dashboard');
         }
 
-        if ($user->roles === 'student') {
+        if (in_array($user->roles, ['student', 'parent'], true)) {
             return redirect()->route('student.homepage');
         }
 
